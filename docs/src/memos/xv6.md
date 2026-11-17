@@ -731,3 +731,52 @@ drwxrwxrwx    5 anon anon  2026-11-14 01:15:30    128 lib
 -rwxr-xr-x    7 anon anon  2026-11-14 01:15:30     43 test.txt
 -rwxr-xr-x   14 anon anon  2026-11-16 02:37:10      4 abc.txt       // 現在時でセットされている
 ```
+
+- echoをsysinからリダイレクトすると直前のファイルを上書きする
+
+```bash
+$ /bin/ls /
+drwxrwxr-x    1 anon anon  2026-11-14 01:15:30   4096 .
+drwxrwxr-x    1 anon anon  2026-11-14 01:15:30   4096 ..
+drwxrwxr-x    2 anon anon  2026-11-14 01:15:30    512 bin
+drwxrwxr-x    3 anon anon  2026-11-14 01:15:30    192 dev
+drwxr-xr-x    4 anon anon  2026-11-14 01:15:30    128 proc
+drwxrwxrwx    5 anon anon  2026-11-14 01:15:30    128 lib
+-rwxr-xr-x    7 anon anon  2026-11-14 01:15:30     43 test.txt
+$ /bin/echo abc > abc.txt
+$ /bin/ls /
+drwxrwxr-x    1 anon anon  2026-11-14 01:15:30   4096 .
+drwxrwxr-x    1 anon anon  2026-11-14 01:15:30   4096 ..
+drwxrwxr-x    2 anon anon  2026-11-14 01:15:30    512 bin
+drwxrwxr-x    3 anon anon  2026-11-14 01:15:30    192 dev
+drwxr-xr-x    4 anon anon  2026-11-14 01:15:30    128 proc
+drwxrwxrwx    5 anon anon  2026-11-14 01:15:30    128 lib
+-rwxr-xr-x    7 anon anon  2026-11-14 01:15:30     43 test.txt
+-rwxr-xr-x   14 anon anon  2026-11-05 11:56:14      4 abc.txt
+$ /bin/cat abc.txt
+abc                                                                 // ここまでは正しい
+$ /bin/echo > def.txt
+abc
+[2]sunxi_mmc_send_cmd_common#414: error: -110
+def
+123
+$ /bin/ls /
+drwxrwxr-x    1 anon anon  2026-11-14 01:15:30   4096 .
+drwxrwxr-x    1 anon anon  2026-11-14 01:15:30   4096 ..
+drwxrwxr-x    2 anon anon  2026-11-14 01:15:30    512 bin
+drwxrwxr-x    3 anon anon  2026-11-14 01:15:30    192 dev
+drwxr-xr-x    4 anon anon  2026-11-14 01:15:30    128 proc
+drwxrwxrwx    5 anon anon  2026-11-14 01:15:30    128 lib
+-rwxr-xr-x    7 anon anon  2026-11-14 01:15:30     43 test.txt
+-rwxr-xr-x   14 anon anon  2026-11-05 11:56:43     12 abc.txt       // サイズが変わってる
+-rwxr-xr-x   14 anon anon  2026-11-05 11:56:43     12 def.txt
+$ /bin/cat abc.txt                                                  // 中身も上書きされている
+abc
+def
+123
+$ /bin/cat def.txt
+abc
+def
+123
+$
+```

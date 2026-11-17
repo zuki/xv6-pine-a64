@@ -90,7 +90,8 @@ ssize_t sys_read()
     ssize_t bytes = fileread(f, bufp, n, 1);
     char kbuf[bytes+1];
     copyin(thisproc()->pgdir, kbuf, bufp, bytes);
-    trace("read: %s, %ld bytes", kbuf, bytes);
+    debug("read: %s, %ld bytes", kbuf, bytes);
+    hexdump(kbuf, bytes, "sys_read", 0);
     return bytes;
 #endif
 
