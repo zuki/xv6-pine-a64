@@ -19,6 +19,7 @@
 #include <cache.h>
 #include <sd.h>
 #include <cachepage.h>
+#include <display.h>
 
 int core_flags[NCPU] = { 0 };
 
@@ -117,7 +118,7 @@ void main(void)
     proc_init();
     sd_init();
     user_init();
-    start_secondary_cores();
+
 
     timer_init(0);
     trap_init();
@@ -131,6 +132,18 @@ void main(void)
     //debug("GICD_IGROUPR[1]: 0x%x", get32(GICD_IGROUPRn + 4));
     //debug("GICD_ISENABLERn[1]: 0x%x", get32(GICD_ISENABLERn + 4));
     //debug("GICC_CTLR: 0x%x", get32(GICC_CTLR));
+
+    //debug_dump_de_v2();
+    draw_on_uboot_fb();
+
+#if 0
+    fb_info_t fb;
+    if (fb_inherit_from_uboot(&fb) == 0) {
+        fb_draw_test(&fb);
+    }
+#endif
+
+    start_secondary_cores();
 
     scheduler();
 
