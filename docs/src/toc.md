@@ -11,6 +11,7 @@
     - [プロセスを実行](memos/sched.md)
     - [v6ファイルシステムイメージを作成する](memos/v6_img.md)
     - [プロセスロジックをxv6で再作成](memos/xv6.md)
+    - [ディスプレイを使えるようにする](memos/display.md)
 
 - [昔の実装メモ](old/README.md)
     - [uboot上でxv6を実行](old/run_xv6_on_uboot.md)
