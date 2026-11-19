@@ -37,8 +37,10 @@ limitations under the License.
  * @def PAGE_NUM
  * @brief 総ページ数.
  *        ページに使用できるのは実機で 0x35c00 (220,160) * 0x1000 (4096) = 860MB
+ * 　　　　　　2026/11/17: フレームバッファが0x7E00_0000から32MB (0x2000 (9192)ページ)使うので
+ *           0x35c00 - 0x2000 = 33c00　とする (828MB)
  */
-#define PAGE_NUM  0x35c00
+#define PAGE_NUM  0x33c00
 
 /**
  * @ingroup mm

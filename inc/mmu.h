@@ -72,6 +72,7 @@
 #define PTE_DEVICE      ((MT_DEVICE_nGnRnE << 2) | AF_USED)
 
 /* 1GB/2MB block for kernel, and 4KB page for user. */
+#define PTE_FB          (PTE_KERN | PTE_NORMAL_NC | PTE_BLOCK)
 #define PTE_KDATA       (PTE_KERN | PTE_NORMAL | PTE_BLOCK)
 #define PTE_KDEV        (PTE_KERN | PTE_DEVICE | PTE_BLOCK)
 #define PTE_UDATA       (PTE_USER | PTE_NORMAL | PTE_PAGE)

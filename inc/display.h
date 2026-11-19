@@ -20,11 +20,17 @@
 #define MIXER1_GLB_DBUFFER  (DE_MIXER1_BASE + 0x008)
 #define MIXER1_GLB_SIZE     (DE_MIXER1_BASE + 0x00C)
 
-// MIXER1 内の UI0 チャネル (CH1: 0x01203000)
+// MIXER1 内の UI0 チャネル (CH0: 0x01203000)
 #define MIXER1_UI0_BASE     (DE_MIXER1_BASE + 0x3000)
 #define M1_UI0_ATTR_CTL     (MIXER1_UI0_BASE + 0x000)
 #define M1_UI0_PITCH        (MIXER1_UI0_BASE + 0x00C)
 #define M1_UI0_TOP_LADD     (MIXER1_UI0_BASE + 0x010)
+
+// MIXER1 内の UI チャネル (CH 0-2)
+#define MIXER1_UI_BASE(ch)  (DE_MIXER1_BASE  + 0x3000 + (ch) * 1000)
+#define M1_UI_ATTR_CTL(ch)  (MIXER1_UI_BASE(ch) + 0x000)
+#define M1_UI_PITCH(ch)     (MIXER1_UI_BASE(ch) + 0x00C)
+#define M1_UI_TOP_LADD(ch)  (MIXER1_UI_BASE(ch) + 0x010)
 
 typedef struct fb_info {
     uint32_t *fb;
@@ -38,5 +44,6 @@ void fb_draw_test(const fb_info_t *info);
 void debug_dump_de(void);
 void debug_dump_de_v2(void);
 void draw_on_uboot_fb(void);
+void draw_on_fb(void);
 
 #endif

@@ -133,8 +133,10 @@ void main(void)
     //debug("GICD_ISENABLERn[1]: 0x%x", get32(GICD_ISENABLERn + 4));
     //debug("GICC_CTLR: 0x%x", get32(GICC_CTLR));
 
+    //debug_dump_de();
     //debug_dump_de_v2();
-    draw_on_uboot_fb();
+    //draw_on_uboot_fb();
+    draw_on_fb();
 
 #if 0
     fb_info_t fb;
