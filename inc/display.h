@@ -3,34 +3,161 @@
 
 #include <peripherals/base.h>
 
-// DE 2.0 (Mixer0 & UI0) レジスタ定義
-#define DE_MIXER0_BASE      (MMIO_BASE + 0x01100000)
-#define MIXER0_GLB_CTL      (DE_MIXER0_BASE + 0x000)
-#define MIXER0_GLB_DBUFFER  (DE_MIXER0_BASE + 0x008)
-#define MIXER0_GLB_SIZE     (DE_MIXER0_BASE + 0x00C)
+// DE 2.0
+#define DE_BASE             (MMIO_BASE + 0x01000000)
+#define DE_SCLK_GATE        (DE_BASE + 0x00)
+#define DE_HCLK_GATE        (DE_BASE + 0x04)
+#define DE_AHB_RESET        (DE_BASE + 0x08)
+#define DE_TCON_MUX         (DE_BASE + 0x10)
 
-#define DE_UI0_BASE         (MMIO_BASE + 0x01103000)
-#define UI0_ATTR_CTL        (DE_UI0_BASE + 0x000)
-#define UI0_PITCH           (DE_UI0_BASE + 0x00C)
-#define UI0_TOP_LADD        (DE_UI0_BASE + 0x010)
+// DE 2.0 (Mixer0 & UI0) レジスタ定義
+#define DE_MIXER0_BASE      (DE_BASE + 0x00100000)
+#define MIXER0_GLB_CTL      (DE_MIXER0_BASE + 0x00)
+#define MIXER0_GLB_DBUFFER  (DE_MIXER0_BASE + 0x08)
+#define MIXER0_GLB_SIZE     (DE_MIXER0_BASE + 0x0C)
+
+#define DE_UI0_BASE         (DE_MIXER0_BASE + 0x3000)
+#define UI0_ATTR_CTL        (DE_UI0_BASE + 0x00)
+#define UI0_PITCH           (DE_UI0_BASE + 0x0C)
+#define UI0_TOP_LADD        (DE_UI0_BASE + 0x10)
 
 // DE 2.0 (Mixer1 & UI0) レジスタ定義
-#define DE_MIXER1_BASE      (MMIO_BASE + 0x01200000)
-#define MIXER1_GLB_CTL      (DE_MIXER1_BASE + 0x000)
-#define MIXER1_GLB_DBUFFER  (DE_MIXER1_BASE + 0x008)
-#define MIXER1_GLB_SIZE     (DE_MIXER1_BASE + 0x00C)
+#define DE_MIXER1_BASE      (DE_BASE + 0x00200000)
+
+#define MIZER1_GLB_BASE     (DE_MIXER1_BASE + 0x0000)
+#define MIXER1_GLB_CTL      (MIZER1_GLB_BASE + 0x00)
+#define MIXER1_GLB_DBUFFER  (MIZER1_GLB_BASE + 0x08)
+#define MIXER1_GLB_SIZE     (MIZER1_GLB_BASE + 0x0C)
+
+#define MIXER1_BLD_BASE     (DE_MIXER1_BASE + 0x1000)
+#define MIXER1_BLD_FILL_COLOR_CTL   (MIXER1_BLD_BASE + 0x00)
+#define MIXER1_BLD_BACK_COLOR       (MIXER1_BLD_BASE + 0x04)
+#define MIXER1_BLD_CH_ISIZE0        (MIXER1_BLD_BASE + 0x08)
+#define MIXER1_BLD_CH_OFFSET0       (MIXER1_BLD_BASE + 0x0C)
+#define MIXER1_BLD_CH_RTCTL         (MIXER1_BLD_BASE + 0x80)
+#define MIXER1_BLD_SIZE             (MIXER1_BLD_BASE + 0x8C)
 
 // MIXER1 内の UI0 チャネル (CH0: 0x01203000)
 #define MIXER1_UI0_BASE     (DE_MIXER1_BASE + 0x3000)
 #define M1_UI0_ATTR_CTL     (MIXER1_UI0_BASE + 0x000)
+#define M1_UI0_MSIZE        (MIXER1_UI0_BASE + 0x004)
+#define M1_UI0_COOR         (MIXER1_UI0_BASE + 0x008)
 #define M1_UI0_PITCH        (MIXER1_UI0_BASE + 0x00C)
 #define M1_UI0_TOP_LADD     (MIXER1_UI0_BASE + 0x010)
+#define M1_UI0_OVL_SIZE     (MIXER1_UI0_BASE + 0x080)
 
 // MIXER1 内の UI チャネル (CH 0-2)
 #define MIXER1_UI_BASE(ch)  (DE_MIXER1_BASE  + 0x3000 + (ch) * 1000)
 #define M1_UI_ATTR_CTL(ch)  (MIXER1_UI_BASE(ch) + 0x000)
 #define M1_UI_PITCH(ch)     (MIXER1_UI_BASE(ch) + 0x00C)
 #define M1_UI_TOP_LADD(ch)  (MIXER1_UI_BASE(ch) + 0x010)
+
+// A64 HDMI PHYレジスタ
+#define A64_HDMI_PHY_BASE   (MMIO_BASE + 0x01EF0000)
+
+#define A64_HDMI_PHY_POL        (A64_HDMI_PHY_BASE + 0x0000)
+#define A64_HDMI_PHY_READ_EN    (A64_HDMI_PHY_BASE + 0x0010)
+#define A64_HDMI_PHY_UNSCRAMBLE (A64_HDMI_PHY_BASE + 0x0014)
+#define A64_HDMI_PHY_CFG1       (A64_HDMI_PHY_BASE + 0x0020)
+#define A64_HDMI_PHY_CFG2       (A64_HDMI_PHY_BASE + 0x0024)
+#define A64_HDMI_PHY_CFG3       (A64_HDMI_PHY_BASE + 0x0028)
+#define A64_HDMI_PHY_PLL1       (A64_HDMI_PHY_BASE + 0x002C)
+#define A64_HDMI_PHY_PLL2       (A64_HDMI_PHY_BASE + 0x0030)
+#define A64_HDMI_PHY_PLL3       (A64_HDMI_PHY_BASE + 0x0034)
+#define A64_HDMI_PHY_STATUS     (A64_HDMI_PHY_BASE + 0x0038)
+
+// DW HDMI
+#define DW_HDMI_BASE            (MMIO_BASE + 0x1EE0000)
+
+/* Frame Composer Registers */
+#define HDMI_FC_INVIDCONF       (DW_HDMI_BASE + 0x1000)
+#define HDMI_FC_INHACTV0        (DW_HDMI_BASE + 0x1001)
+#define HDMI_FC_INHACTV1        (DW_HDMI_BASE + 0x1002)
+#define HDMI_FC_INHBLANK0       (DW_HDMI_BASE + 0x1003)
+#define HDMI_FC_INHBLANK1       (DW_HDMI_BASE + 0x1004)
+#define HDMI_FC_INVACTV0        (DW_HDMI_BASE + 0x1005)
+#define HDMI_FC_INVACTV1        (DW_HDMI_BASE + 0x1006)
+#define HDMI_FC_INVBLANK        (DW_HDMI_BASE + 0x1007)
+#define HDMI_FC_HSYNCINDELAY0   (DW_HDMI_BASE + 0x1008)
+#define HDMI_FC_HSYNCINDELAY1   (DW_HDMI_BASE + 0x1009)
+#define HDMI_FC_HSYNCINWIDTH0   (DW_HDMI_BASE + 0x100A)
+#define HDMI_FC_HSYNCINWIDTH1   (DW_HDMI_BASE + 0x100B)
+#define HDMI_FC_VSYNCINDELAY    (DW_HDMI_BASE + 0x100C)
+#define HDMI_FC_VSYNCINWIDTH    (DW_HDMI_BASE + 0x100D)
+
+/* Main Controller Registers */
+#define HDMI_MC_SFRDIV          (DW_HDMI_BASE + 0x4000)
+#define HDMI_MC_CLKDIS          (DW_HDMI_BASE + 0x4001)
+#define HDMI_MC_SWRSTZ          (DW_HDMI_BASE + 0x4002)
+#define HDMI_MC_OPCTRL          (DW_HDMI_BASE + 0x4003)
+#define HDMI_MC_FLOWCTRL        (DW_HDMI_BASE + 0x4004)
+#define HDMI_MC_PHYRSTZ         (DW_HDMI_BASE + 0x4005)
+#define HDMI_MC_LOCKONCLOCK     (DW_HDMI_BASE + 0x4006)
+#define HDMI_MC_HEACPHY_RST     (DW_HDMI_BASE + 0x4007)
+
+
+enum {
+    /* fc_invidconf field values */
+    HDMI_FC_INVIDCONF_HDCP_KEEPOUT_MASK = 0x80,
+    HDMI_FC_INVIDCONF_HDCP_KEEPOUT_ACTIVE = 0x80,
+    HDMI_FC_INVIDCONF_HDCP_KEEPOUT_INACTIVE = 0x00,
+    HDMI_FC_INVIDCONF_VSYNC_IN_POLARITY_MASK = 0x40,
+    HDMI_FC_INVIDCONF_VSYNC_IN_POLARITY_ACTIVE_HIGH = 0x40,
+    HDMI_FC_INVIDCONF_VSYNC_IN_POLARITY_ACTIVE_LOW = 0x00,
+    HDMI_FC_INVIDCONF_HSYNC_IN_POLARITY_MASK = 0x20,
+    HDMI_FC_INVIDCONF_HSYNC_IN_POLARITY_ACTIVE_HIGH = 0x20,
+    HDMI_FC_INVIDCONF_HSYNC_IN_POLARITY_ACTIVE_LOW = 0x00,
+    HDMI_FC_INVIDCONF_DE_IN_POLARITY_MASK = 0x10,
+    HDMI_FC_INVIDCONF_DE_IN_POLARITY_ACTIVE_HIGH = 0x10,
+    HDMI_FC_INVIDCONF_DE_IN_POLARITY_ACTIVE_LOW = 0x00,
+    HDMI_FC_INVIDCONF_DVI_MODEZ_MASK = 0x8,
+    HDMI_FC_INVIDCONF_DVI_MODEZ_HDMI_MODE = 0x8,
+    HDMI_FC_INVIDCONF_DVI_MODEZ_DVI_MODE = 0x0,
+    HDMI_FC_INVIDCONF_R_V_BLANK_IN_OSC_MASK = 0x2,
+    HDMI_FC_INVIDCONF_R_V_BLANK_IN_OSC_ACTIVE_HIGH = 0x2,
+    HDMI_FC_INVIDCONF_R_V_BLANK_IN_OSC_ACTIVE_LOW = 0x0,
+    HDMI_FC_INVIDCONF_IN_I_P_MASK = 0x1,
+    HDMI_FC_INVIDCONF_IN_I_P_INTERLACED = 0x1,
+    HDMI_FC_INVIDCONF_IN_I_P_PROGRESSIVE = 0x0,
+};
+
+// TCON1
+#define TCON1_BASE              (MMIO_BASE + 0x01C0D000)
+
+#define TCON_GCTL_REG           (TCON1_BASE + 0x0000)
+#define TCON1_CTL_REG           (TCON1_BASE + 0x0090)
+#define TCON1_BASIC0_REG        (TCON1_BASE + 0x0094)
+#define TCON1_BASIC1_REG        (TCON1_BASE + 0x0098)
+#define TCON1_BASIC2_REG        (TCON1_BASE + 0x009C)
+#define TCON1_BASIC3_REG        (TCON1_BASE + 0x00A0)
+#define TCON1_BASIC4_REG        (TCON1_BASE + 0x00A4)
+#define TCON1_BASIC5_REG        (TCON1_BASE + 0x00A8)
+
+typedef enum resolution_type {
+    r1080p = 0,
+    r720p,
+    r480p_720,
+    r480p_640,
+    res_type_max
+} res_type_t;
+
+typedef struct video_timing {
+    uint32_t pixel_clock;       // KHz
+    uint32_t h_active;
+    uint32_t h_fp;
+    uint32_t h_sync;
+    uint32_t h_bp;
+    uint32_t h_total;
+    uint32_t v_active;
+    uint32_t v_fp;
+    uint32_t v_sync;
+    uint32_t v_bp;
+    uint32_t v_total;
+    uint32_t n;
+    uint32_t m;
+    uint32_t divider;
+    bool     pority;
+} video_timinig_t;
 
 typedef struct fb_info {
     uint32_t *fb;
@@ -39,11 +166,15 @@ typedef struct fb_info {
     uint32_t pitch_pixels;
 } fb_info_t;
 
+void hdmi_init(res_type_t res_type);
+void draw_on_fb_test(res_type_t res_type);
+
+#if 0
 int fb_inherit_from_uboot(fb_info_t *info);
 void fb_draw_test(const fb_info_t *info);
 void debug_dump_de(void);
 void debug_dump_de_v2(void);
 void draw_on_uboot_fb(void);
-void draw_on_fb(void);
+#endif
 
 #endif

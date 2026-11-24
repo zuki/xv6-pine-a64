@@ -136,7 +136,9 @@ void main(void)
     //debug_dump_de();
     //debug_dump_de_v2();
     //draw_on_uboot_fb();
-    draw_on_fb();
+    draw_on_fb_test(r1080p);
+    hdmi_init(r720p);
+    draw_on_fb_test(r720p);
 
 #if 0
     fb_info_t fb;

@@ -280,3 +280,35 @@ void hdmi_init_de_mixer1(uintptr_t fb_phys, uint32_t width, uint32_t height) {
 3. フェーズ3: 最後にステップ①〜③（CCU・PHY・DW-HDMI）を組み込み、U-BootでHDMIを有効化して
    いない状態（シリアル出力のみのU-Bootや、HDMIケーブルを後から挿した場合）でも単体で映像が出力
    できることを確認する。
+
+## PLLの計算
+
+- u-bootのsunxi_dw_hdmi.c#sunxi_dw_hdmi_pll_set()で計算
+
+```bash
+//                           n     m   divider
+dotclock: 148500kHz (24MHz * 99) / 8 / 2
+dotclock:  74250kHz (24MHz * 99) / 8 / 4
+dotclock:  27027kHz (24MHz * 9)  / 1 / 8
+dotclock:  25200kHz (24MHz * 42) / 5 / 8
+
+```
+
+- 他の候補
+
+```bash
+27.0270MHz = 24 *  90 /  8 / 10     : 480p (720 x 480)
+25.2MHz    = 24 * 105 / 10 / 10     : 480p (640 x 480)
+```
+
+## 上記のコードを実装
+
+- u-bootの設定のままテストした後、720pで初期化してテストを実行
+    - 最初のテストは実行されたが、初期化後、ディスプレイは信号なしとなった
+    - shの実行には影響を与えない
+
+```c
+draw_on_fb_test(r1080p);
+hdmi_init(r720p);
+draw_on_fb_test(r720p);
+```
