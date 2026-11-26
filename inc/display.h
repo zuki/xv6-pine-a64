@@ -69,6 +69,27 @@
 // DW HDMI
 #define DW_HDMI_BASE            (MMIO_BASE + 0x1EE0000)
 
+/* Video Sample Registers */
+#define HDMI_TX_INVID0          (DW_HDMI_BASE + 0x0200)
+#define HDMI_TX_INSTUFFING      (DW_HDMI_BASE + 0x0201)
+#define HDMI_TX_GYDATA0         (DW_HDMI_BASE + 0x0202)
+#define HDMI_TX_GYDATA1         (DW_HDMI_BASE + 0x0203)
+#define HDMI_TX_RCRDATA0        (DW_HDMI_BASE + 0x0204)
+#define HDMI_TX_RCRDATA1        (DW_HDMI_BASE + 0x0205)
+#define HDMI_TX_BCBDATA0        (DW_HDMI_BASE + 0x0206)
+#define HDMI_TX_BCBDATA1        (DW_HDMI_BASE + 0x0207)
+
+/* Video Packetizer Registers */
+#define HDMI_VP_STATUS          (DW_HDMI_BASE + 0x0800)
+#define HDMI_VP_PR_CD           (DW_HDMI_BASE + 0x0801)
+#define HDMI_VP_STUFF           (DW_HDMI_BASE + 0x0802)
+#define HDMI_VP_REMAP           (DW_HDMI_BASE + 0x0803)
+#define HDMI_VP_CONF            (DW_HDMI_BASE + 0x0804)
+#define HDMI_VP_STAT            (DW_HDMI_BASE + 0x0805)
+#define HDMI_VP_INT             (DW_HDMI_BASE + 0x0806)
+#define HDMI_VP_MASK            (DW_HDMI_BASE + 0x0807)
+#define HDMI_VP_POL             (DW_HDMI_BASE + 0x0808)
+
 /* Frame Composer Registers */
 #define HDMI_FC_INVIDCONF       (DW_HDMI_BASE + 0x1000)
 #define HDMI_FC_INHACTV0        (DW_HDMI_BASE + 0x1001)
@@ -84,6 +105,36 @@
 #define HDMI_FC_HSYNCINWIDTH1   (DW_HDMI_BASE + 0x100B)
 #define HDMI_FC_VSYNCINDELAY    (DW_HDMI_BASE + 0x100C)
 #define HDMI_FC_VSYNCINWIDTH    (DW_HDMI_BASE + 0x100D)
+#define HDMI_FC_INFREQ0         (DW_HDMI_BASE + 0x100E)
+#define HDMI_FC_INFREQ1         (DW_HDMI_BASE + 0x100F)
+#define HDMI_FC_INFREQ2         (DW_HDMI_BASE + 0x1010)
+#define HDMI_FC_CTRLDUR         (DW_HDMI_BASE + 0x1011)
+#define HDMI_FC_EXCTRLDUR       (DW_HDMI_BASE + 0x1012)
+#define HDMI_FC_EXCTRLSPAC      (DW_HDMI_BASE + 0x1013)
+#define HDMI_FC_CH0PREAM        (DW_HDMI_BASE + 0x1014)
+#define HDMI_FC_CH1PREAM        (DW_HDMI_BASE + 0x1015)
+#define HDMI_FC_CH2PREAM        (DW_HDMI_BASE + 0x1016)
+#define HDMI_FC_AVICONF3        (DW_HDMI_BASE + 0x1017)
+#define HDMI_FC_GCP             (DW_HDMI_BASE + 0x1018)
+#define HDMI_FC_AVICONF0        (DW_HDMI_BASE + 0x1019)
+#define HDMI_FC_AVICONF1        (DW_HDMI_BASE + 0x101A)
+#define HDMI_FC_AVICONF2        (DW_HDMI_BASE + 0x101B)
+#define HDMI_FC_AVIVID          (DW_HDMI_BASE + 0x101C)
+#define HDMI_FC_AVIETB0         (DW_HDMI_BASE + 0x101D)
+#define HDMI_FC_AVIETB1         (DW_HDMI_BASE + 0x101E)
+#define HDMI_FC_AVISBB0         (DW_HDMI_BASE + 0x101F)
+#define HDMI_FC_AVISBB1         (DW_HDMI_BASE + 0x1020)
+#define HDMI_FC_AVIELB0         (DW_HDMI_BASE + 0x1021)
+#define HDMI_FC_AVIELB1         (DW_HDMI_BASE + 0x1022)
+#define HDMI_FC_AVISRB0         (DW_HDMI_BASE + 0x1023)
+#define HDMI_FC_AVISRB1         (DW_HDMI_BASE + 0x1024)
+#define HDMI_FC_AUDICONF0       (DW_HDMI_BASE + 0x1025)
+#define HDMI_FC_AUDICONF1       (DW_HDMI_BASE + 0x1026)
+#define HDMI_FC_AUDICONF2       (DW_HDMI_BASE + 0x1027)
+#define HDMI_FC_AUDICONF3       (DW_HDMI_BASE + 0x1028)
+#define HDMI_FC_VSDIEEEID0      (DW_HDMI_BASE + 0x1029)
+#define HDMI_FC_VSDSIZE         (DW_HDMI_BASE + 0x102A)
+
 
 /* Main Controller Registers */
 #define HDMI_MC_SFRDIV          (DW_HDMI_BASE + 0x4000)
@@ -119,6 +170,54 @@ enum {
     HDMI_FC_INVIDCONF_IN_I_P_MASK = 0x1,
     HDMI_FC_INVIDCONF_IN_I_P_INTERLACED = 0x1,
     HDMI_FC_INVIDCONF_IN_I_P_PROGRESSIVE = 0x0,
+
+    /* vp_pr_cd field values */
+    HDMI_VP_PR_CD_COLOR_DEPTH_MASK = 0xf0,
+    HDMI_VP_PR_CD_COLOR_DEPTH_OFFSET = 4,
+    HDMI_VP_PR_CD_DESIRED_PR_FACTOR_MASK = 0x0f,
+    HDMI_VP_PR_CD_DESIRED_PR_FACTOR_OFFSET = 0,
+
+    /* vp_stuff field values */
+    HDMI_VP_STUFF_IDEFAULT_PHASE_MASK = 0x20,
+    HDMI_VP_STUFF_IDEFAULT_PHASE_OFFSET = 5,
+    HDMI_VP_STUFF_YCC422_STUFFING_MASK = 0x4,
+    HDMI_VP_STUFF_YCC422_STUFFING_STUFFING_MODE = 0x4,
+    HDMI_VP_STUFF_PP_STUFFING_MASK = 0x2,
+    HDMI_VP_STUFF_PP_STUFFING_STUFFING_MODE = 0x2,
+    HDMI_VP_STUFF_PR_STUFFING_MASK = 0x1,
+    HDMI_VP_STUFF_PR_STUFFING_STUFFING_MODE = 0x1,
+
+    /* vp_conf field values */
+    HDMI_VP_CONF_BYPASS_EN_MASK = 0x40,
+    HDMI_VP_CONF_BYPASS_EN_ENABLE = 0x40,
+    HDMI_VP_CONF_PP_EN_ENMASK = 0x20,
+    HDMI_VP_CONF_PP_EN_DISABLE = 0x00,
+    HDMI_VP_CONF_PR_EN_MASK = 0x10,
+    HDMI_VP_CONF_PR_EN_DISABLE = 0x00,
+    HDMI_VP_CONF_YCC422_EN_MASK = 0x8,
+    HDMI_VP_CONF_YCC422_EN_DISABLE = 0x0,
+    HDMI_VP_CONF_BYPASS_SELECT_MASK = 0x4,
+    HDMI_VP_CONF_BYPASS_SELECT_VID_PACKETIZER = 0x4,
+    HDMI_VP_CONF_OUTPUT_SELECTOR_MASK = 0x3,
+    HDMI_VP_CONF_OUTPUT_SELECTOR_BYPASS = 0x3,
+
+    /* mc_clkdis field values */
+    HDMI_MC_CLKDIS_HDCPCLK_DISABLE = 0x40,
+    HDMI_MC_CLKDIS_CECCLK_DISABLE = 0x20,
+    HDMI_MC_CLKDIS_CSCCLK_DISABLE = 0x10,
+    HDMI_MC_CLKDIS_AUDCLK_DISABLE = 0x8,
+    HDMI_MC_CLKDIS_PREPCLK_DISABLE = 0x4,
+    HDMI_MC_CLKDIS_TMDSCLK_DISABLE = 0x2,
+    HDMI_MC_CLKDIS_PIXELCLK_DISABLE = 0x1,
+
+    /* mc_swrstz field values */
+    HDMI_MC_SWRSTZ_II2SSWRST_REQ = 0x08,
+    HDMI_MC_SWRSTZ_TMDSSWRST_REQ = 0x02,
+
+    /* mc_flowctrl field values */
+    HDMI_MC_FLOWCTRL_FEED_THROUGH_OFF_CSC_IN_PATH = 0x1,
+    HDMI_MC_FLOWCTRL_FEED_THROUGH_OFF_CSC_BYPASS = 0x0,
+
 };
 
 // TCON1
@@ -155,7 +254,7 @@ typedef struct video_timing {
     uint32_t v_total;
     uint32_t n;
     uint32_t m;
-    uint32_t divider;
+    uint32_t div;
     bool     pority;
 } video_timinig_t;
 

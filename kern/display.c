@@ -9,16 +9,58 @@ static const uintptr_t fb2 = 0xFFFF00007F000000;
 
 static const video_timinig_t v_tim[res_type_max] = {
     { 148500, 1920,  88, 44, 148, 2200, 1080,  4, 5, 36, 1125, 99, 8, 2, true  },
-    {  74250, 1280, 110, 40, 220, 1650,  720,  5, 5, 20,  750,  9, 8, 4, true  },
-    {  27027,  720,  16, 52,  60,  800,  480,  9, 6, 30,  525, 42, 5, 8, false },
+    {  74250, 1280, 110, 40, 220, 1650,  720,  5, 5, 20,  750, 99, 8, 4, true  },
+    {  27027,  720,  16, 62,  60,  858,  480,  9, 6, 30,  525, 42, 5, 8, false },
     {  25200,  640,  16, 96,  48,  800,  480, 10, 2, 33,  525,  9, 1, 8, false },
 };
+
+static void hdmi_a64_phy_check(void)
+{
+    debug("A64_HDMI_PHY_CFG1: 0x%08x", get32(A64_HDMI_PHY_CFG1));
+    debug("A64_HDMI_PHY_CFG2: 0x%08x", get32(A64_HDMI_PHY_CFG2));
+    debug("A64_HDMI_PHY_CFG3: 0x%08x", get32(A64_HDMI_PHY_CFG3));
+    debug("A64_HDMI_PHY_PLL1: 0x%08x", get32(A64_HDMI_PHY_PLL1));
+    debug("A64_HDMI_PHY_PLL2: 0x%08x", get32(A64_HDMI_PHY_PLL2));
+    debug("A64_HDMI_PHY_PLL3: 0x%08x", get32(A64_HDMI_PHY_PLL3));
+    debug("A64_HDMI_PHY_POL: 0x%08x", get32(A64_HDMI_PHY_POL));
+}
+
+static void hdmi_de_check(void)
+{
+    debug("DE_SCLK_GATE: 0x%08x", get32(DE_SCLK_GATE));
+    debug("DE_HCLK_GATE: 0x%08x", get32(DE_HCLK_GATE));
+    debug("DE_AHB_RESET: 0x%08x", get32(DE_AHB_RESET));
+    debug("DE_TCON_MUX: 0x%08x", get32(DE_TCON_MUX));
+    debug("MIXER1_GLB_CTL: 0x%08x", get32(MIXER1_GLB_CTL));
+    debug("MIXER1_GLB_SIZE: 0x%08x", get32(MIXER1_GLB_SIZE));
+    debug("MIXER1_BLD_FILL_COLOR_CTL: 0x%08x", get32(MIXER1_BLD_FILL_COLOR_CTL));
+    debug("MIXER1_BLD_BACK_COLOR: 0x%08x", get32(MIXER1_BLD_BACK_COLOR));
+    debug("MIXER1_BLD_CH_ISIZE0: 0x%08x", get32(MIXER1_BLD_CH_ISIZE0));
+    debug("MIXER1_BLD_CH_OFFSET0: 0x%08x", get32(MIXER1_BLD_CH_OFFSET0));
+    debug("MIXER1_BLD_CH_RTCTL: 0x%08x", get32(MIXER1_BLD_CH_RTCTL));
+    debug("MIXER1_BLD_SIZE: 0x%08x", get32(MIXER1_BLD_SIZE));
+    debug("M1_UI0_ATTR_CTL: 0x%08x", get32(M1_UI0_ATTR_CTL));
+    debug("M1_UI0_MSIZE: 0x%08x", get32(M1_UI0_MSIZE));
+    debug("M1_UI0_COOR: 0x%08x", get32(M1_UI0_COOR));
+    debug("M1_UI0_PITCH: 0x%08x", get32(M1_UI0_PITCH));
+    debug("M1_UI0_TOP_LADD: 0x%08x", get32(M1_UI0_TOP_LADD));
+    debug("M1_UI0_OVL_SIZE: 0x%08x", get32(M1_UI0_OVL_SIZE));
+}
+
+// maskビットをクリアして、data & mask をセットする
+static void hdmi_mod(uintptr_t reg, uint8_t mask, uint8_t data)
+{
+    uint8_t val = get8(reg) & ~mask;
+
+    val |= data & mask;
+    put8(reg, val);
+}
 
 static void hdmi_ccu_init(res_type_t rt) {
     // 1. PLL_VIDEO0 を 設定 (24MHz * N / M)
     // Bit31: Enable, Bit25:24=01(Integer), Bit14: N-1, Bit3: M-1
     uint32_t pll_value = (1U << 31) | (1U << 24) |
-        ((v_tim[rt].m - 1) << 8) | (v_tim[rt].m - 1);
+        ((v_tim[rt].n - 1) << 8) | (v_tim[rt].m - 1);
 
     put32(PLL_VIDEO0_CTRL_REG, pll_value);
     while (!(get32(PLL_VIDEO0_CTRL_REG) & (1U << 28))); // LOCK待機
@@ -36,68 +78,101 @@ static void hdmi_ccu_init(res_type_t rt) {
     put32(BUS_CLK_GATING_REG1, gate | (1 << 12) | (1 << 11) | (1 << 4));
 
     // 5. 各モジュールクロックの有効化
-    // TCON1: PLL_VIDEO0 (Bit31: Enable, Bit[26:24]=000(PLL_VIDEO0), Bit[3:0]: (divider - 1)))
-    put32(TCON1_CLK_REG, (1U << 31) | (0 << 24) | (v_tim[rt].divider - 1));
-    // HDMI: PLL_VIDEO0 / v_tim[rt].divider
-    put32(HDMI_CLK_REG, (1U << 31) | (0 << 24) | (v_tim[rt].divider - 1));
+    // TCON1: PLL_VIDEO0 (Bit31: Enable, Bit[26:24]=000(PLL_VIDEO0), Bit[3:0]: (div - 1)))
+    put32(TCON1_CLK_REG, (1U << 31) | (0 << 24) | (v_tim[rt].div - 1));
+    // HDMI: PLL_VIDEO0 / v_tim[rt].div
+    put32(HDMI_CLK_REG, (1U << 31) | (0 << 24) | (v_tim[rt].div - 1));
     // HDMI Slow Clock (DDC/EDID用 24MHz)
     put32(HDMI_SLOW_CLK_REG, (1U << 31));
     // DE Clock: PLL_DE(432MHz) / 1 = 432MHz
     put32(DE_CLK_REG, (1U << 31) | (1 << 24) | 0);
 }
 
-static void hdmi_a64_phy_init(res_type_t rt) {
-    // 1. PHYレジスタの読み書きロック解除（Allwinner特有のマジックナンバー）
-    put32(A64_HDMI_PHY_READ_EN, 0x54524545);    // "TREE"
-    put32(A64_HDMI_PHY_UNSCRAMBLE, 0x42494E47); // "BING"
-
-    // 2. PHYアナログ電源投入シーケンス
+// PHYの電源投入とレジスタスクランブル解除（ステップ3の前に実行）
+static void hdmi_a64_phy_power_on(void)
+{
     put32(A64_HDMI_PHY_CFG1, 0);
-    put32(A64_HDMI_PHY_CFG1, (1 << 0)); // ENP2S
+    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (1 << 0));  // ENP2S
     delayus(5);
     put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (1 << 16)); // ENBG
-    delayus(100);
-    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (1 << 1)); // ENLDO
+    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (1 << 1));  // ENLDO
+    delayus(10);
+    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (1 << 2));
     delayus(5);
+    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (1 << 3));
+    delayus(40);
+    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (1 << 19));
+    delayus(100);
+    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (1 << 18));
+    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (7 << 4));
 
-    // 3. PHY・PLLチューニング値 (sunxi_dw_hdmi.cの
-    //      sunxi_dw_hdmi_phy_init() + sunxi_dw_hdmi_phy_set()
-    // 各レジスタの初期値: sun8i_h3_hdmi_phy_config()による
-    //  A64_HDMI_PHY_CFG1: 0x01FBFF7F
-    //  A64_HDMI_PHY_CFG2: 0x80622000
-    //  A64_HDMI_PHY_CFG3: 0x0F800005
-    //  A64_HDMI_PHY_PLL1: 0x31DC5FC0
-    //  A64_HDMI_PHY_PLL2: 0x80080200
-    put32(A64_HDMI_PHY_CFG1, 0x01FFFF7F);       // sunxi_hdmi_phy->ctrl
-    if (rt == r1080p) {
-        put32(A64_HDMI_PHY_CFG2, 0x8063A800);   // sunxi_hdmi_phy->unk1
-        put32(A64_HDMI_PHY_CFG3, 0x0F81C485);   // sunxi_hdmi_phy->unk2
-        put32(A64_HDMI_PHY_PLL1, 0x39DC5040);   // sunxi_hdmi_phy->pll
-        put32(A64_HDMI_PHY_PLL2, 0x80084381);   // sunxi_hdmi_phy->clk
-    } else if (rt == r720p) {
-        put32(A64_HDMI_PHY_CFG2, 0x8063B000);
-        put32(A64_HDMI_PHY_CFG3, 0x0F81C405);
-        put32(A64_HDMI_PHY_PLL1, 0x39DC5040);
-        put32(A64_HDMI_PHY_PLL2, 0x80084343);
-    } else {
-        put32(A64_HDMI_PHY_CFG2, 0x8063B000);
-        put32(A64_HDMI_PHY_CFG3, 0x0F81C405);
-        put32(A64_HDMI_PHY_PLL1, 0x39DC5040);
-        put32(A64_HDMI_PHY_PLL2, 0x80084307);
+    // PHYステータス安定待ち (Bit7)
+    for (int i = 0; i < 2000; i++) {
+        if (get32(A64_HDMI_PHY_STATUS) & 0x80) break;
+        delayus(1);
     }
-    put32(A64_HDMI_PHY_PLL3, 0x00000001);       // sunxi_hdmi_phy->unk3
+    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (0xF << 8));
+    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (1 << 7));
 
-    // 4. TMDS出力ドライバ有効化
-    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | 0x0F000000);
-    if (v_tim[rt].pority)
-        put32(A64_HDMI_PHY_POL,  0x00000000);   // 正極性
-    else
-        put32(A64_HDMI_PHY_POL,  0x00000300);   // 負極性
+    // DW-HDMIレジスタの読み出し許可とアドレススクランブル解除
+    put32(A64_HDMI_PHY_READ_EN,    0x54524545); // "TREE"
+    put32(A64_HDMI_PHY_UNSCRAMBLE, 0x42494E47); // "BING"
+}
+
+// クロック周波数に合わせてPLLをキャリブレーションしTMDSを有効化
+// clock_hz: 148500000 (1080p), 74250000 (720p), 27000000 / 25200000 (480p)
+// phy_div : CCU_HDMI_CLK の分周数 (1080p=2, 720p=4, 480p=10または11)
+static void hdmi_a64_phy_config(res_type_t rt) {
+    uint32_t pll2_val, cfg2_val, cfg3_val, pol, tmp;
+
+    // 1. 初期値を設定
+    if (rt == r1080p) {
+        pll2_val = 0x80084380 | (v_tim[rt].div - 1);
+        cfg2_val = 0x8063a800;
+        cfg3_val = 0x0F81C485;
+    } else if (rt == r720p) {
+        pll2_val = 0x80084340 | (v_tim[rt].div - 1);
+        cfg2_val = 0x8063b000;
+        cfg3_val = 0x0F81C405;
+    } else {
+        pll2_val = 0x80084300 | (v_tim[rt].div - 1);
+        cfg2_val = 0x8063b000;
+        cfg3_val = 0x0F81C405;
+    }
+
+    // 2. PLL初期設定とキャリブレーション実行
+    put32(A64_HDMI_PHY_PLL1, 0x39dc5040);
+    put32(A64_HDMI_PHY_PLL2, pll2_val);
+    delayus(10000);
+    put32(A64_HDMI_PHY_PLL3, 0x00000001);
+    // キャリブレーション開始
+    put32(A64_HDMI_PHY_PLL1, get32(A64_HDMI_PHY_PLL1) | (1 << 25));
+    delayus(100000); // 100ms
+
+    // 3. キャリブレーション結果の読み出しと書き戻し
+    tmp = (get32(A64_HDMI_PHY_STATUS) & 0x1F800) >> 11;
+    trace("tmp: 0x%x", tmp); // 1080pで0x17
+    put32(A64_HDMI_PHY_PLL1, get32(A64_HDMI_PHY_PLL1) | (1 << 31) | (1 << 30) | tmp);
+
+    // 4. アナログドライバ設定
+    put32(A64_HDMI_PHY_CFG1, 0x01FFFF7F);
+    put32(A64_HDMI_PHY_CFG2, cfg2_val);
+    put32(A64_HDMI_PHY_CFG3, cfg3_val);
+
+    // 4. 同期極性とTMDS 4チャネル(Bit15:12)出力有効化
+    pol = 0;
+    if (!v_tim[rt].pority) pol |= 0x300; // 480p等の負極性
+    put32(A64_HDMI_PHY_POL, pol);
+
+    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (0xF << 12));
 }
 
 static void hdmi_dw_init(res_type_t rt)
 {
-    uint32_t inv_val, hbl, vbl;
+    uint32_t inv_val, hbl, vbl, val, vp_conf, clkdis;
+    uint32_t output_select = HDMI_VP_CONF_OUTPUT_SELECTOR_BYPASS;
+    uint32_t remap_select = HDMI_VP_CONF_OUTPUT_SELECTOR_BYPASS;
+    uint32_t color_depth = 0;
 
     // hbl: 水平ブランキング期間, vbl: 垂直ブランキング期間
     hbl = v_tim[rt].h_bp + v_tim[rt].h_fp + v_tim[rt].h_sync;
@@ -149,12 +224,117 @@ static void hdmi_dw_init(res_type_t rt)
     /* 水平同期アクティブパルス幅（ピクセルクロック単位） */
     put8(HDMI_FC_VSYNCINWIDTH, v_tim[rt].v_sync & 0xff);
 
-    /* ピクセルクロックとTMDSデータパスを有効にする */
-    put8(HDMI_MC_CLKDIS, 0x0);
-    put8(HDMI_MC_SWRSTZ, 0xff);
+    /* AVI InfoFrame の設定 (解像度をモニターに通知: 1080p=16, 720p=4, 480p(720)=2, 480p(640)=1) */
+    // ITU-R BT.709 (アスペクト比 16:9): 0x20, 480pの場合は 0x18: BT.601
+    uint8_t vic = 0x16, bt = 0x20;
+    if (rt == r1080p) {
+        vic = 16;
+        bt = 0x20;
+    } else if (rt == r720p) {
+        vic = 4;
+        bt = 0x20;
+    } else if (rt == r480p_720) {
+        vic = 2;
+        bt = 0x18;
+    } else if (rt == r480p_640) {
+        vic = 1;
+        bt = 0x18;
+    } else {
+        panic("wrong rt %d", rt);
+    }
 
+    put8(HDMI_FC_AVICONF0, 0x00); // RGB出力, スキャン情報なし
+    put8(HDMI_FC_AVICONF1, bt);
+    put8(HDMI_FC_AVICONF2, 0x00);
+    put8(HDMI_FC_AVIVID,   vic);
+
+    /* Video Sampler 設定: RGB 8bit (0x01) を有効化 (Bit7=1: internal DE gen無効, [4:0]=0x01: RGB444 8bit) */
+    // dw_hdmi.c#hdmi_video_sample()
+    put8(HDMI_TX_INVID0, 0x01);
+    put8(HDMI_TX_INSTUFFING, 0x07);
+    put8(HDMI_TX_GYDATA0, 0x0);
+    put8(HDMI_TX_GYDATA1, 0x0);
+    put8(HDMI_TX_RCRDATA0, 0x0);
+    put8(HDMI_TX_RCRDATA1, 0x0);
+    put8(HDMI_TX_BCBDATA0, 0x0);
+    put8(HDMI_TX_BCBDATA0, 0x0);
+
+    /* Video Packetizer 設定: ピクセルリピートなし・24bitカラー (バイパスモード) */
+    // dw_hdmi.c#hdmi_video_packetize()
+    /* set the packetizer registers */
+    val = ((0 << HDMI_VP_PR_CD_COLOR_DEPTH_OFFSET) &
+        HDMI_VP_PR_CD_COLOR_DEPTH_MASK) |
+        ((0 << HDMI_VP_PR_CD_DESIRED_PR_FACTOR_OFFSET) &
+        HDMI_VP_PR_CD_DESIRED_PR_FACTOR_MASK);
+    put8(HDMI_VP_PR_CD, val);
+
+    /* data from pixel repeater block */
+    vp_conf = vp_conf = HDMI_VP_CONF_PR_EN_DISABLE |
+                        HDMI_VP_CONF_BYPASS_SELECT_VID_PACKETIZER;
+    hdmi_mod(HDMI_VP_CONF, HDMI_VP_CONF_PR_EN_MASK |
+        HDMI_VP_CONF_BYPASS_SELECT_MASK, vp_conf);
+
+    hdmi_mod(HDMI_VP_STUFF, HDMI_VP_STUFF_IDEFAULT_PHASE_MASK,
+        1 << HDMI_VP_STUFF_IDEFAULT_PHASE_OFFSET);
+
+    put8(HDMI_VP_REMAP, remap_select);
+
+    // Bit6=0(bypass), Bit5=1(bypass_en), Bit1:0=2(output_selector: 8bit bypass)
+    vp_conf = HDMI_VP_CONF_BYPASS_EN_ENABLE |
+        HDMI_VP_CONF_PP_EN_DISABLE |
+        HDMI_VP_CONF_YCC422_EN_DISABLE;
+    hdmi_mod(HDMI_VP_CONF, HDMI_VP_CONF_BYPASS_EN_MASK |
+        HDMI_VP_CONF_PP_EN_ENMASK | HDMI_VP_CONF_YCC422_EN_MASK,
+        vp_conf);
+
+    hdmi_mod(HDMI_VP_STUFF, HDMI_VP_STUFF_PP_STUFFING_MASK |
+        HDMI_VP_STUFF_YCC422_STUFFING_MASK,
+        HDMI_VP_STUFF_PP_STUFFING_STUFFING_MODE |
+        HDMI_VP_STUFF_YCC422_STUFFING_STUFFING_MODE);
+
+    hdmi_mod(HDMI_VP_CONF, HDMI_VP_CONF_OUTPUT_SELECTOR_MASK,
+        output_select);
+
+    // dw_hdmi.c#hdmi_enable_video_path()
+    /* control period minimum duration */
+    put8(HDMI_FC_CTRLDUR, 12);
+    put8(HDMI_FC_EXCTRLDUR, 32);
+    put8(HDMI_FC_EXCTRLSPAC, 1);
+
+    /* set to fill tmds data channels */
+    put8(HDMI_FC_CH0PREAM, 0x0b);
+    put8(HDMI_FC_CH1PREAM, 0x16);
+    put8(HDMI_FC_CH2PREAM, 0x21);
+
+    /* enable pixel clock and tmds data path */
+    clkdis = 0x7f;
+    clkdis &= ~HDMI_MC_CLKDIS_PIXELCLK_DISABLE;
+    put8(HDMI_MC_CLKDIS, clkdis);
+
+    clkdis &= ~HDMI_MC_CLKDIS_TMDSCLK_DISABLE;
+    put8(HDMI_MC_CLKDIS, clkdis);
+
+    /* Enable csc path : nop */
+    /* Enable color space conversion if needed */
+    put8(HDMI_MC_FLOWCTRL, 0x00); // Feed through (CSCバイパス: RGB->RGBそのまま出力)
+
+    // dw_hdmi.c#hdmi_clear_overflow()
+    /* TMDSドメインのソフトウェアリセットパルス */
+    put8(HDMI_MC_SWRSTZ, (uint8_t)~HDMI_MC_SWRSTZ_TMDSSWRST_REQ);
+
+    val = get8(HDMI_FC_INVIDCONF);
+
+    for (int count = 0; count < 4; count++)
+        put8(HDMI_FC_INVIDCONF, val);
+#if 0
+    // 全ドメインのクロック有効化
+    //put8(HDMI_MC_CLKDIS,   0x00);
+    //put8(HDMI_MC_SWRSTZ, 0xFD & ~0x02); // Bit1 (TMDS reset) を 0 に
+    delayus(10);
+    put8(HDMI_MC_SWRSTZ, 0xFD);
+#endif
     // phyレジスタの再ロック
-    put32(A64_HDMI_PHY_READ_EN, 0x0);
+    get8(DW_HDMI_BASE);
     put32(A64_HDMI_PHY_UNSCRAMBLE, 0x0);
 }
 
@@ -192,6 +372,8 @@ static void hdmi_tcon1_init(res_type_t rt)
 
 static void hdmi_de_init(res_type_t rt, uintptr_t fb /* va */)
 {
+    //hdmi_de_check();
+
     // 1. DE_TOP: MIXER1 (Bit1) のクロック・リセット解除、MUX=0 (Mixer1 -> TCON1)
     put32(DE_SCLK_GATE, 0x00000002);
     put32(DE_HCLK_GATE, 0x00000002);
@@ -199,7 +381,7 @@ static void hdmi_de_init(res_type_t rt, uintptr_t fb /* va */)
     put32(DE_TCON_MUX,  0x00000000);
 
     // 2. MIXER1 全体設定
-    uint32_t size_reg = ((v_tim[rt].h_active - 1) << 16) | (v_tim[rt].v_active - 1);
+    uint32_t size_reg = ((v_tim[rt].v_active - 1) << 16) | (v_tim[rt].h_active - 1);
     put32(MIXER1_GLB_CTL,  1);        // GLB_CTL: Enable
     put32(MIXER1_GLB_SIZE, size_reg); // GLB_SIZE
 
@@ -226,7 +408,8 @@ static void hdmi_de_init(res_type_t rt, uintptr_t fb /* va */)
 void hdmi_init(res_type_t rt)
 {
     hdmi_ccu_init(rt);
-    hdmi_a64_phy_init(rt);
+    hdmi_a64_phy_power_on();
+    hdmi_a64_phy_config(rt);
     hdmi_dw_init(rt);
     hdmi_tcon1_init(rt);
     hdmi_de_init(rt, fb1);
@@ -409,13 +592,25 @@ void draw_on_uboot_fb(void) {
 }
 #endif
 
-static void draw_on_fb(res_type_t rt, uint64_t fb /* va */) {
+static void draw_on_fb1(res_type_t rt) {
     for (uint32_t y = 0; y < v_tim[rt].v_active; y++) {
-        uint32_t *row = (uint32_t *)V2P(fb) + (y * v_tim[rt].h_active);
+        uint32_t *row = (uint32_t *)V2P(fb1) + (y * v_tim[rt].h_active);
         for (uint32_t x = 0; x < v_tim[rt].h_active; x++) {
             uint8_t r = (x * 255) / v_tim[rt].h_active;
             uint8_t g = (y * 255) / v_tim[rt].v_active;
             uint8_t b = 128;
+            row[x] = (0xFFU << 24) | (r << 16) | (g << 8) | b;
+        }
+    }
+}
+
+static void draw_on_fb2(res_type_t rt) {
+    for (uint32_t y = 0; y < v_tim[rt].v_active; y++) {
+        uint32_t *row = (uint32_t *)V2P(fb2) + (y * v_tim[rt].h_active);
+        for (uint32_t x = 0; x < v_tim[rt].h_active; x++) {
+            uint8_t g = (x * 255) / v_tim[rt].h_active;
+            uint8_t b = (y * 255) / v_tim[rt].v_active;
+            uint8_t r = 128;
             row[x] = (0xFFU << 24) | (r << 16) | (g << 8) | b;
         }
     }
@@ -441,10 +636,10 @@ static void de_wait_for_flip(void) {
 
 void draw_on_fb_test(res_type_t rt)
 {
-    draw_on_fb(rt, fb1);
-    draw_on_fb(rt, fb2);
+    draw_on_fb1(rt);
+    draw_on_fb2(rt);
 
-    for (int i=0; i < 3; i++) {
+    for (int i=0; i < 2; i++) {
         de_flip_framebuffer(fb1, rt);
         de_wait_for_flip();
         delayus(1000000);

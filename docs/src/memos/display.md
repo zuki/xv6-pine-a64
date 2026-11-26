@@ -312,3 +312,38 @@ draw_on_fb_test(r1080p);
 hdmi_init(r720p);
 draw_on_fb_test(r720p);
 ```
+
+## 解像度を1080pでステップ2を除くコードの実行を確認
+
+- ステップ2のコードを追加すると薄橙色の画面となる。
+- ステップ2のコードを実行しないと問題なく実行される。
+- ステップ1終了後のA64 PHYの該当レジスタの内容は以下の通り
+
+```bash
+[0]hdmi_a64_phy_check#51: A64_HDMI_PHY_CFG1: 0x01ffff7f
+[0]hdmi_a64_phy_check#52: A64_HDMI_PHY_CFG2: 0x8063a800
+[0]hdmi_a64_phy_check#53: A64_HDMI_PHY_CFG3: 0x0f81c485
+[0]hdmi_a64_phy_check#54: A64_HDMI_PHY_PLL1: 0xfbdc5057
+[0]hdmi_a64_phy_check#55: A64_HDMI_PHY_PLL2: 0x80084381
+[0]hdmi_a64_phy_check#56: A64_HDMI_PHY_PLL3: 0x00000001
+[0]hdmi_a64_phy_check#57: A64_HDMI_PHY_POL: 0x00000000
+[0]hdmi_a64_phy_config#145: tmp: 0x17
+```
+
+- 720p
+
+```bash
+[0]hdmi_a64_phy_config#145: tmp: 0x6
+```
+
+## 修正コードを実行したが信号なし
+
+- さらに dw_hdmi.cから設定を追加したところ hdmi_init()で以下の例外が発生
+
+```bash
+[0]trap#81: unknown ec: 37, dfs: 33
+[0]trap_error#103: irq of type 4 unimplemented.
+```
+
+- hdmi_mod()にバグがあった
+- 修正で1080pのテストに成功

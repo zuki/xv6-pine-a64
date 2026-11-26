@@ -119,7 +119,6 @@ void main(void)
     sd_init();
     user_init();
 
-
     timer_init(0);
     trap_init();
     enable_irq();
@@ -136,9 +135,9 @@ void main(void)
     //debug_dump_de();
     //debug_dump_de_v2();
     //draw_on_uboot_fb();
+    //draw_on_fb_test(r1080p);
+    hdmi_init(r1080p);
     draw_on_fb_test(r1080p);
-    hdmi_init(r720p);
-    draw_on_fb_test(r720p);
 
 #if 0
     fb_info_t fb;
