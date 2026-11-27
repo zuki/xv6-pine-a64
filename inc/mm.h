@@ -29,8 +29,10 @@ limitations under the License.
  * @def PAGE_START
  * @brief ページ領域の先頭（仮想）アドレス
  *        pages[0:PAGE_NUM] | page0, page1, ...
+ * テスト画像を含まない場合:  0xffff00004a400000
+ * テスト画像を含む場合:     0xffff00004b400000
  */
-#define PAGE_START ((char*)(0xffff00004a400000))
+#define PAGE_START ((char*)(0xffff00004b400000))
 
 /**
  * @ingroup mm
@@ -39,8 +41,11 @@ limitations under the License.
  *        ページに使用できるのは実機で 0x35c00 (220,160) * 0x1000 (4096) = 860MB
  * 　　　　　　2026/11/17: フレームバッファが0x7E00_0000から32MB (0x2000 (9192)ページ)使うので
  *           0x35c00 - 0x2000 = 33c00　とする (828MB)
+ *        テスト用画像に16MB使う 0x33c00 - 0x1000 = 0x32c00 とする 2026/11/27
+ * テスト画像を含まない場合:  0x33c00
+ * テスト画像を含む場合:     0x32c00
  */
-#define PAGE_NUM  0x33c00
+#define PAGE_NUM  0x32c00
 
 /**
  * @ingroup mm

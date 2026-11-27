@@ -3,15 +3,19 @@
 #include <ccu.h>
 #include <arm.h>
 #include <console.h>
+#include <test_images.h>
+#include <string.h>
 
 static const uintptr_t fb1 = 0xFFFF00007E000000;
 static const uintptr_t fb2 = 0xFFFF00007F000000;
 
 static const video_timinig_t v_tim[res_type_max] = {
-    { 148500, 1920,  88, 44, 148, 2200, 1080,  4, 5, 36, 1125, 99, 8, 2, true  },
-    {  74250, 1280, 110, 40, 220, 1650,  720,  5, 5, 20,  750, 99, 8, 4, true  },
-    {  27027,  720,  16, 62,  60,  858,  480,  9, 6, 30,  525, 42, 5, 8, false },
-    {  25200,  640,  16, 96,  48,  800,  480, 10, 2, 33,  525,  9, 1, 8, false },
+    { 148500, 1920,  88, 44, 148, 2200, 1080,  4, 5, 36, 1125, 99, 8, 2, true,  true },
+    {  74250, 1280, 110, 40, 220, 1650,  720,  5, 5, 20,  750, 99, 8, 4, true,  true  },
+    {  27027,  720,  16, 62,  60,  858,  480,  9, 6, 30,  525, 42, 5, 8, false, false },
+    {  25200,  640,  16, 96,  48,  800,  480, 10, 2, 33,  525,  9, 1, 8, false, false },
+    {  30055,  854,  48, 32,  80, 1014,  480,  3,10,  1,  494, 35, 4, 7, true, false }
+
 };
 #if 0
     {  27027,  720,  16, 62,  60,  858,  480,  9, 6, 30,  525, 90, 8, 10, false },
@@ -169,7 +173,8 @@ static void hdmi_a64_phy_config(res_type_t rt) {
 
     // 4. 同期極性とTMDS 4チャネル(Bit15:12)出力有効化
     pol = 0;
-    if (!v_tim[rt].pority) pol |= 0x300; // 480p等の負極性
+    if (!v_tim[rt].v_pol) pol |= 0x200; // 480p等の負極性
+    if (!v_tim[rt].h_pol) pol |= 0x100; // 480p等の負極性
     put32(A64_HDMI_PHY_POL, pol);
 
     put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (0xF << 12));
@@ -188,10 +193,10 @@ static void hdmi_dw_init(res_type_t rt)
     /* hdmi_fc_invidconfの設定 : HDMI_FC_INVIDCONF : オフセット 0x1000*/
     inv_val = HDMI_FC_INVIDCONF_HDCP_KEEPOUT_INACTIVE;
     // 垂直同期の極性
-    inv_val |= (v_tim[rt].pority) ? HDMI_FC_INVIDCONF_VSYNC_IN_POLARITY_ACTIVE_HIGH
+    inv_val |= (v_tim[rt].v_pol) ? HDMI_FC_INVIDCONF_VSYNC_IN_POLARITY_ACTIVE_HIGH
                                   : HDMI_FC_INVIDCONF_VSYNC_IN_POLARITY_ACTIVE_LOW;
     // 水平同期の極性
-    inv_val |= (v_tim[rt].pority) ? HDMI_FC_INVIDCONF_HSYNC_IN_POLARITY_ACTIVE_HIGH
+    inv_val |= (v_tim[rt].h_pol) ? HDMI_FC_INVIDCONF_HSYNC_IN_POLARITY_ACTIVE_HIGH
                                   : HDMI_FC_INVIDCONF_HSYNC_IN_POLARITY_ACTIVE_LOW;
     // データイネーブル極性（true固定）
     inv_val |= HDMI_FC_INVIDCONF_DE_IN_POLARITY_ACTIVE_HIGH;
@@ -246,6 +251,9 @@ static void hdmi_dw_init(res_type_t rt)
     } else if (rt == r480p_640) {
         vic = 1;
         bt = 0x18;
+    } else if (rt == r480p_854) {
+        vic = 0;
+        bt = 0x20;
     } else {
         panic("wrong rt %d", rt);
     }
@@ -629,6 +637,22 @@ void draw_on_uboot_fb(void) {
 }
 #endif
 
+static void draw_current_res_test(uint32_t *fb, uint32_t fb_pitch_bytes,
+                           uint32_t screen_w, uint32_t screen_h)
+{
+    const test_image_t *img = find_test_image(screen_w, screen_h);
+    if (!img) return;
+
+    uint32_t pitch_pixels = fb_pitch_bytes / sizeof(uint32_t);
+    for (uint32_t y = 0; y < img->height; y++) {
+        memcpy(&fb[y * pitch_pixels],
+               &img->pixels[y * img->width],
+               img->width * sizeof(uint32_t));
+    }
+}
+
+
+
 static void draw_on_fb1(res_type_t rt) {
     for (uint32_t y = 0; y < v_tim[rt].v_active; y++) {
         uint32_t *row = (uint32_t *)V2P(fb1) + (y * v_tim[rt].h_active);
@@ -672,6 +696,10 @@ static void draw_white_box(res_type_t rt) {
             h = 70;
             w = 140;
             break;
+        case r480p_854:
+            h = 40;
+            w = 80;
+            break;
         case r480p_720:
             h = 40;
             w = 60;
@@ -714,10 +742,15 @@ static void de_wait_for_flip(void) {
 void draw_on_fb_test(res_type_t rt)
 {
 
-    draw_white_box(rt);
+    draw_current_res_test((uint32_t *)V2P(fb1), v_tim[rt].h_active * 4,
+                           v_tim[rt].h_active, v_tim[rt].v_active);
     de_flip_framebuffer(fb1, rt);
 
 #if 0
+    draw_white_box(rt);
+    de_flip_framebuffer(fb1, rt);
+
+
     draw_on_fb1(rt);
     draw_on_fb2(rt);
 

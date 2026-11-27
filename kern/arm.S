@@ -220,7 +220,8 @@ get_pgd:
 // kpgdirをセットする: void set_kpgdir(void);
 .globl  set_kpgdir
 set_kpgdir:
-    adr   x1, kpgdir
+    adrp  x1, kpgdir
+    add   x1, x1, :lo12:kpgdir
     msr   ttbr1_el1, x1
     tlbi  vmalle1is
     dsb   ish

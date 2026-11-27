@@ -279,6 +279,7 @@ typedef enum resolution_type {
     r720p,
     r480p_720,
     r480p_640,
+    r480p_854,
     res_type_max
 } res_type_t;
 
@@ -297,7 +298,8 @@ typedef struct video_timing {
     uint32_t n;
     uint32_t m;
     uint32_t div;
-    bool     pority;
+    bool     h_pol;
+    bool     v_pol;
 } video_timinig_t;
 
 typedef struct fb_info {
