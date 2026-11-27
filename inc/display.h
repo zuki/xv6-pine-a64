@@ -4,11 +4,12 @@
 #include <peripherals/base.h>
 
 // DE 2.0
-#define DE_BASE             (MMIO_BASE + 0x01000000)
-#define DE_SCLK_GATE        (DE_BASE + 0x00)
-#define DE_HCLK_GATE        (DE_BASE + 0x04)
-#define DE_AHB_RESET        (DE_BASE + 0x08)
-#define DE_TCON_MUX         (DE_BASE + 0x10)
+#define DE_BASE             (MMIO_BASE + 0x01000000)    // de_clk
+#define DE_SCLK_GATE        (DE_BASE + 0x00)            // .gate_cfg
+#define DE_HCLK_GATE        (DE_BASE + 0x04)            // .bus_cfg
+#define DE_AHB_RESET        (DE_BASE + 0x08)            // .rst_cfg
+                                                        // .div_cfg  (DE_BASE + 0x0C)
+#define DE_TCON_MUX         (DE_BASE + 0x10)            // .sel_cft
 
 // DE 2.0 (Mixer0 & UI0) レジスタ定義
 #define DE_MIXER0_BASE      (DE_BASE + 0x00100000)
@@ -24,33 +25,72 @@
 // DE 2.0 (Mixer1 & UI0) レジスタ定義
 #define DE_MIXER1_BASE      (DE_BASE + 0x00200000)
 
-#define MIZER1_GLB_BASE     (DE_MIXER1_BASE + 0x0000)
-#define MIXER1_GLB_CTL      (MIZER1_GLB_BASE + 0x00)
-#define MIXER1_GLB_DBUFFER  (MIZER1_GLB_BASE + 0x08)
-#define MIXER1_GLB_SIZE     (MIZER1_GLB_BASE + 0x0C)
+#define MIXER1_GLB_BASE     (DE_MIXER1_BASE + 0x0000)   // de_glb
+#define MIXER1_GLB_CTL      (MIXER1_GLB_BASE + 0x00)    // .ctl
+#define MIXER1_GLB_STATUS   (MIXER1_GLB_BASE + 0x04)    // .status
+#define MIXER1_GLB_DBUFFER  (MIXER1_GLB_BASE + 0x08)    // .dbuff
+#define MIXER1_GLB_SIZE     (MIXER1_GLB_BASE + 0x0C)    // .size
 
-#define MIXER1_BLD_BASE     (DE_MIXER1_BASE + 0x1000)
-#define MIXER1_BLD_FILL_COLOR_CTL   (MIXER1_BLD_BASE + 0x00)
-#define MIXER1_BLD_BACK_COLOR       (MIXER1_BLD_BASE + 0x04)
-#define MIXER1_BLD_CH_ISIZE0        (MIXER1_BLD_BASE + 0x08)
-#define MIXER1_BLD_CH_OFFSET0       (MIXER1_BLD_BASE + 0x0C)
-#define MIXER1_BLD_CH_RTCTL         (MIXER1_BLD_BASE + 0x80)
-#define MIXER1_BLD_SIZE             (MIXER1_BLD_BASE + 0x8C)
+#define MIXER1_BLD_BASE     (DE_MIXER1_BASE + 0x1000)           // de_bld
+#define MIXER1_BLD_FILL_COLOR_CTL   (MIXER1_BLD_BASE + 0x00)    // .fcolor_ctr
+#define MIXER1_BLD_CH_FCOLOR0       (MIXER1_BLD_BASE + 0x04)    // attr.fcolor
+#define MIXER1_BLD_CH_ISIZE0        (MIXER1_BLD_BASE + 0x08)    // attr.insize
+#define MIXER1_BLD_CH_OFFSET0       (MIXER1_BLD_BASE + 0x0C)    // attr.offset
+#define MIXER1_BLD_CH_RTCTL         (MIXER1_BLD_BASE + 0x80)    // route
+#define MIXER1_BLK_PREMULTIPLY      (MIXER1_BLD_BASE + 0x84)    // premultiply
+#define MIXER1_BLD_BACK_COLOR       (MIXER1_BLD_BASE + 0x88)    // bkcolor
+#define MIXER1_BLD_OUTPUT_SIZE      (MIXER1_BLD_BASE + 0x8C)    // output_size
+#define MIXER1_BLD_MODE0            (MIXER1_BLD_BASE + 0x90)    // bld_mode[4]: 0x90-9C
+#define MIXER1_BLD_CK_CTL           (MIXER1_BLD_BASE + 0xB0)    // ck_ctl
+#define MIXER1_BLD_CK_CFG           (MIXER1_BLD_BASE + 0xB4)    // ck_cfg
+#define MIXER1_BLD_CK_MAX0          (MIXER1_BLD_BASE + 0xC0)    // ck_max[4]: 0xC0-CC
+#define MIXER1_BLD_CK_MIN0          (MIXER1_BLD_BASE + 0xE0)    // ck_min[4]: 0xE0-EC
+#define MIXER1_BLD_OUT_CTL          (MIXER1_BLD_BASE + 0xFC)    // out_ctl
+
+// MIXER1 内のチャネル(vi, ui0 - ui2)
+#define MIXER1_CHAN_BASE    (DE_MIXER1_BASE + 0x2000)
+    #define DE2_MIXER1_CHAN_SZ      0x1000
 
 // MIXER1 内の UI0 チャネル (CH0: 0x01203000)
-#define MIXER1_UI0_BASE     (DE_MIXER1_BASE + 0x3000)
-#define M1_UI0_ATTR_CTL     (MIXER1_UI0_BASE + 0x000)
-#define M1_UI0_MSIZE        (MIXER1_UI0_BASE + 0x004)
-#define M1_UI0_COOR         (MIXER1_UI0_BASE + 0x008)
-#define M1_UI0_PITCH        (MIXER1_UI0_BASE + 0x00C)
-#define M1_UI0_TOP_LADD     (MIXER1_UI0_BASE + 0x010)
-#define M1_UI0_OVL_SIZE     (MIXER1_UI0_BASE + 0x080)
+#define MIXER1_UI0_BASE     (DE_MIXER1_BASE + 0x3000)       // de_ui
+#define M1_UI0_CFG_ATTR0    (MIXER1_UI0_BASE + 0x000)       // cfg[0].attr
+#define M1_UI0_CFG_SIZE0    (MIXER1_UI0_BASE + 0x004)       // cfg[0].size
+#define M1_UI0_CFG_COOR0    (MIXER1_UI0_BASE + 0x008)       // cfg[0].coord
+#define M1_UI0_CFG_PITCH0   (MIXER1_UI0_BASE + 0x00C)       // cfg[0].pitch
+#define M1_UI0_CFG_TOP_LADDR0   (MIXER1_UI0_BASE + 0x010)   // cfg[0].top_laddr
+#define M1_UI0_CfG_BOT_LADDR0   (MIXER1_UI0_BASE + 0x014)   // cfg[0].bot_laddr
+#define M1_UI0_CFG_FCOLOR0  (MIXER1_UI0_BASE + 0x018)       // cfg[0].fcolor
+#define M1_UI0_TOP_HADDR    (MIXER1_UI0_BASE + 0x080)       // top_haddr
+#define M1_UI0_BOT_HADDR    (MIXER1_UI0_BASE + 0x084)       // bot_hadr
+#define M1_UI0_OVL_SIZE     (MIXER1_UI0_BASE + 0x088)       // ovl_size
 
 // MIXER1 内の UI チャネル (CH 0-2)
 #define MIXER1_UI_BASE(ch)  (DE_MIXER1_BASE  + 0x3000 + (ch) * 1000)
 #define M1_UI_ATTR_CTL(ch)  (MIXER1_UI_BASE(ch) + 0x000)
 #define M1_UI_PITCH(ch)     (MIXER1_UI_BASE(ch) + 0x00C)
 #define M1_UI_TOP_LADD(ch)  (MIXER1_UI_BASE(ch) + 0x010)
+
+#define DE2_MUX_VSU_BASE    (DE_MIXER1_BASE + 0x20000)
+#define DE2_MUX_GSU1_BASE   (DE_MIXER1_BASE + 0x30000)
+#define DE2_MUX_GSU2_BASE   (DE_MIXER1_BASE + 0x40000)
+#define DE2_MUX_GSU3_BASE   (DE_MIXER1_BASE + 0x50000)
+#define DE2_MUX_FCE_BASE    (DE_MIXER1_BASE + 0xA0000)
+#define DE2_MUX_BWS_BASE    (DE_MIXER1_BASE + 0xA2000)
+#define DE2_MUX_LTI_BASE    (DE_MIXER1_BASE + 0xA4000)
+#define DE2_MUX_PEAK_BASE   (DE_MIXER1_BASE + 0xA6000)
+#define DE2_MUX_ASE_BASE    (DE_MIXER1_BASE + 0xA8000)
+#define DE2_MUX_FCC_BASE    (DE_MIXER1_BASE + 0xAA000)
+
+#define DE2_MUX_DCSC_BASE   (DE_MIXER1_BASE + 0xB0000)
+#define DE2_MUX_DCSC_CSC_CTL    (DE2_MUX_DCSC_BASE + 0x000)
+
+#define SUNXI_DE2_FORMAT_XRGB_8888      4
+#define SUNXI_DE2_FORMAT_RGB_565        10
+
+#define SUNXI_DE2_MUX_GLB_CTL_EN        (1 << 0)
+#define SUNXI_DE2_UI_CFG_ATTR_EN        (1 << 0)
+#define SUNXI_DE2_UI_CFG_ATTR_FMT(f)    ((f & 0xf) << 8)
+
 
 // A64 HDMI PHYレジスタ
 #define A64_HDMI_PHY_BASE   (MMIO_BASE + 0x01EF0000)
@@ -220,17 +260,19 @@ enum {
 
 };
 
-// TCON1
+// TCON1 : arch/arm/include/arch-sunxi/lcdc.h を参照
 #define TCON1_BASE              (MMIO_BASE + 0x01C0D000)
 
-#define TCON_GCTL_REG           (TCON1_BASE + 0x0000)
-#define TCON1_CTL_REG           (TCON1_BASE + 0x0090)
-#define TCON1_BASIC0_REG        (TCON1_BASE + 0x0094)
-#define TCON1_BASIC1_REG        (TCON1_BASE + 0x0098)
-#define TCON1_BASIC2_REG        (TCON1_BASE + 0x009C)
-#define TCON1_BASIC3_REG        (TCON1_BASE + 0x00A0)
-#define TCON1_BASIC4_REG        (TCON1_BASE + 0x00A4)
-#define TCON1_BASIC5_REG        (TCON1_BASE + 0x00A8)
+#define TCON_GCTL_REG           (TCON1_BASE + 0x0000)   // .ctrl
+#define TCON_INT0_REG           (TCON1_BASE + 0x0004)   // .int0
+#define TCON1_CTL_REG           (TCON1_BASE + 0x0090)   // .tcon1_ctrl
+#define TCON1_BASIC0_REG        (TCON1_BASE + 0x0094)   // .tcon1_timing_source
+#define TCON1_BASIC1_REG        (TCON1_BASE + 0x0098)   // .tcon1_tiing_scale
+#define TCON1_BASIC2_REG        (TCON1_BASE + 0x009C)   // .tcon1_timing_out
+#define TCON1_BASIC3_REG        (TCON1_BASE + 0x00A0)   // .tcon1_timing_h
+#define TCON1_BASIC4_REG        (TCON1_BASE + 0x00A4)   // .tcon1_timing_v
+#define TCON1_BASIC5_REG        (TCON1_BASE + 0x00A8)   // .tcon1_tiing_sync
+#define TCON1_IO_TRISTATE_REG   (TCON1_BASE + 0x00F4)   // .tcon1_io_tristate
 
 typedef enum resolution_type {
     r1080p = 0,

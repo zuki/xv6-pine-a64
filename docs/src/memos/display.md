@@ -178,7 +178,7 @@ static inline uintptr_t dw_hdmi_addr(uint32_t reg) {
     - **0x4002** (HDMI_MC_SWRSTZ): ビデオ・TMDSドメインのソフトウェアリセット解除（0xFF 書き込み）。
 
 **訳注**: これらの値はedidから設定している。
-　　
+
 #### ステップ④：TCON1（0x01C0D000）の1080p@60Hzタイミング設定
 
 TCON1を1920x1080@60Hz（148.5MHz, HActive=1920, HFP=88, HSync=44, HBP=148 / VActive=1080,
@@ -347,3 +347,23 @@ draw_on_fb_test(r720p);
 
 - hdmi_mod()にバグがあった
 - 修正で1080pのテストに成功
+
+## hdmi_de_init(), hdmi_tcon1_initをu-bootに合わせて修正
+
+- memsetで例外発生 (dfs=33: Alignment fault)
+- このメモリ領域は非キャッシュと定義している。この領域にはlibcのmemsetが使えない.
+  使用している`dc zva`を非キャッシュメモリに適用するとエラーになるため
+  [参考](https://qiita.com/ikwzm/items/3216f907ff8fc41866c4)
+
+```bash
+[0]trap#81: unknown ec: 37, dfs: 33, elr: 0xffff00004200cb44, far: 0xffff000001202040
+```
+
+- レジスタ毎に0セットに書き換え。
+- 信号なしに
+
+## TCON1_BASIC4_REGのv_totalをx2するのをやめたせいであった。
+
+- 他の設定ではインターレースなしとしていたが、ここはインターレースありのx2が必要だった
+- この修正により、すべての解像度で正しそうな画像が表示された。
+- 480pの2つの(n, m)値はどちらも動いた。

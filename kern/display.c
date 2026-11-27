@@ -13,6 +13,13 @@ static const video_timinig_t v_tim[res_type_max] = {
     {  27027,  720,  16, 62,  60,  858,  480,  9, 6, 30,  525, 42, 5, 8, false },
     {  25200,  640,  16, 96,  48,  800,  480, 10, 2, 33,  525,  9, 1, 8, false },
 };
+#if 0
+    {  27027,  720,  16, 62,  60,  858,  480,  9, 6, 30,  525, 90, 8, 10, false },
+    {  25200,  640,  16, 96,  48,  800,  480, 10, 2, 33,  525, 105, 10, 10, false },
+
+    {  27027,  720,  16, 62,  60,  858,  480,  9, 6, 30,  525, 42, 5, 8, false },
+    {  25200,  640,  16, 96,  48,  800,  480, 10, 2, 33,  525,  9, 1, 8, false },
+#endif
 
 static void hdmi_a64_phy_check(void)
 {
@@ -38,12 +45,12 @@ static void hdmi_de_check(void)
     debug("MIXER1_BLD_CH_ISIZE0: 0x%08x", get32(MIXER1_BLD_CH_ISIZE0));
     debug("MIXER1_BLD_CH_OFFSET0: 0x%08x", get32(MIXER1_BLD_CH_OFFSET0));
     debug("MIXER1_BLD_CH_RTCTL: 0x%08x", get32(MIXER1_BLD_CH_RTCTL));
-    debug("MIXER1_BLD_SIZE: 0x%08x", get32(MIXER1_BLD_SIZE));
-    debug("M1_UI0_ATTR_CTL: 0x%08x", get32(M1_UI0_ATTR_CTL));
-    debug("M1_UI0_MSIZE: 0x%08x", get32(M1_UI0_MSIZE));
-    debug("M1_UI0_COOR: 0x%08x", get32(M1_UI0_COOR));
-    debug("M1_UI0_PITCH: 0x%08x", get32(M1_UI0_PITCH));
-    debug("M1_UI0_TOP_LADD: 0x%08x", get32(M1_UI0_TOP_LADD));
+    debug("MIXER1_BLD_OUTPUT_SIZE: 0x%08x", get32(MIXER1_BLD_OUTPUT_SIZE));
+    debug("M1_UI0_CFG_ATTR0: 0x%08x", get32(M1_UI0_CFG_ATTR0));
+    debug("M1_UI0_CFG_SIZE0: 0x%08x", get32(M1_UI0_CFG_SIZE0));
+    debug("M1_UI0_CFG_COOR0: 0x%08x", get32(M1_UI0_CFG_COOR0));
+    debug("M1_UI0_CFG_PITCH0: 0x%08x", get32(M1_UI0_CFG_PITCH0));
+    debug("M1_UI0_CFG_TOP_LADDR0: 0x%08x", get32(M1_UI0_CFG_TOP_LADDR0));
     debug("M1_UI0_OVL_SIZE: 0x%08x", get32(M1_UI0_OVL_SIZE));
 }
 
@@ -56,8 +63,9 @@ static void hdmi_mod(uintptr_t reg, uint8_t mask, uint8_t data)
     put8(reg, val);
 }
 
+// sunxi_de2_composer_init()に該当する処理
 static void hdmi_ccu_init(res_type_t rt) {
-    // 1. PLL_VIDEO0 を 設定 (24MHz * N / M)
+    // 1. PLL_VIDEO0 を 設定 (24MHz * N / M)　
     // Bit31: Enable, Bit25:24=01(Integer), Bit14: N-1, Bit3: M-1
     uint32_t pll_value = (1U << 31) | (1U << 24) |
         ((v_tim[rt].n - 1) << 8) | (v_tim[rt].m - 1);
@@ -172,7 +180,6 @@ static void hdmi_dw_init(res_type_t rt)
     uint32_t inv_val, hbl, vbl, val, vp_conf, clkdis;
     uint32_t output_select = HDMI_VP_CONF_OUTPUT_SELECTOR_BYPASS;
     uint32_t remap_select = HDMI_VP_CONF_OUTPUT_SELECTOR_BYPASS;
-    uint32_t color_depth = 0;
 
     // hbl: 水平ブランキング期間, vbl: 垂直ブランキング期間
     hbl = v_tim[rt].h_bp + v_tim[rt].h_fp + v_tim[rt].h_sync;
@@ -269,8 +276,8 @@ static void hdmi_dw_init(res_type_t rt)
     put8(HDMI_VP_PR_CD, val);
 
     /* data from pixel repeater block */
-    vp_conf = vp_conf = HDMI_VP_CONF_PR_EN_DISABLE |
-                        HDMI_VP_CONF_BYPASS_SELECT_VID_PACKETIZER;
+    vp_conf = HDMI_VP_CONF_PR_EN_DISABLE |
+                HDMI_VP_CONF_BYPASS_SELECT_VID_PACKETIZER;
     hdmi_mod(HDMI_VP_CONF, HDMI_VP_CONF_PR_EN_MASK |
         HDMI_VP_CONF_BYPASS_SELECT_MASK, vp_conf);
 
@@ -326,27 +333,23 @@ static void hdmi_dw_init(res_type_t rt)
 
     for (int count = 0; count < 4; count++)
         put8(HDMI_FC_INVIDCONF, val);
-#if 0
-    // 全ドメインのクロック有効化
-    //put8(HDMI_MC_CLKDIS,   0x00);
-    //put8(HDMI_MC_SWRSTZ, 0xFD & ~0x02); // Bit1 (TMDS reset) を 0 に
-    delayus(10);
-    put8(HDMI_MC_SWRSTZ, 0xFD);
-#endif
+
     // phyレジスタの再ロック
     get8(DW_HDMI_BASE);
     put32(A64_HDMI_PHY_UNSCRAMBLE, 0x0);
 }
 
+// lcdc_init(), lcdc_tcon1_mode_set(), lcdc_enable()
 static void hdmi_tcon1_init(res_type_t rt)
 {
-    // 1. TCON1 全体リセット
-    put32(TCON_GCTL_REG, 0);
+    // 1. TCON 全体の設定
+    put32(TCON_GCTL_REG, 0);                    // リセット
+    put32(TCON_INT0_REG, 0);                    // 割り込みを無効
+    put32(TCON1_IO_TRISTATE_REG, 0xFFFFFFFF);   // トライステート
 
     // 2. TCON1 有効化 + スタートディレイ設定
-    // Start Delay = Min(VTotal - VActive - 1, 30)
-    uint32_t start_dly = MIN((v_tim[rt].v_total - v_tim[rt].v_active - 1), 30);
-    put32(TCON1_CTL_REG, (1U << 31) | (start_dly << 4));
+    uint32_t start_dly = MIN((v_tim[rt].v_fp + v_tim[rt].v_sync + v_tim[rt].v_bp - 2), 30);
+    put32(TCON1_CTL_REG, (1U << 31) | ((start_dly & 0x1F) << 4));
 
     // 3. 解像度設定 (Active - 1)
     uint32_t size_val = ((v_tim[rt].h_active - 1) << 16) | (v_tim[rt].v_active - 1);
@@ -354,56 +357,90 @@ static void hdmi_tcon1_init(res_type_t rt)
     put32(TCON1_BASIC1_REG, size_val);
     put32(TCON1_BASIC2_REG, size_val);
 
-    // 4. 水平タイミング: HTotal = 1920 + 88 + 44 + 148 = 2200, HBP + HSync = 148 + 44 = 192
+    // 4. 水平タイミング: HTotal = 1920 + 88 + 44 + 148 = 2200,x
+    //                  HBP + HSync = 148 + 44 = 192
     put32(TCON1_BASIC3_REG, ((v_tim[rt].h_total - 1) << 16)
         | (v_tim[rt].h_bp + v_tim[rt].h_sync - 1));
 
-    // 5. 垂直タイミング: VTotal = 1080 + 4 + 5 + 36 = 1125 (×2で設定), VBP + VSync = 36 + 5 = 41
+    // 5. 垂直タイミング: VTotal = 1080 + 4 + 5 + 36 = 1125, VBP + VSync = 36 + 5 = 41
+    //    VTotal X 2 とする。でないと信号なしとなった
     put32(TCON1_BASIC4_REG, ((v_tim[rt].v_total * 2) << 16)
         | (v_tim[rt].v_bp + v_tim[rt].v_sync - 1));
 
     // 6. 同期パルス幅: HSync = 44, VSync = 5
     put32(TCON1_BASIC5_REG, ((v_tim[rt].h_sync - 1) << 16)
-        | (v_tim[rt].v_sync - 1 - 1));
+        | (v_tim[rt].v_sync - 1));
 
     // 7. TCON 全体の有効化 (実機ダンプ値 0x80000000)
     put32(TCON_GCTL_REG, (1U << 31));
 }
 
+// sunxi_de2_mode_set()相当
 static void hdmi_de_init(res_type_t rt, uintptr_t fb /* va */)
 {
     //hdmi_de_check();
 
-    // 1. DE_TOP: MIXER1 (Bit1) のクロック・リセット解除、MUX=0 (Mixer1 -> TCON1)
+    // 1. DE_TOP: MIXER1 (Bit1) のクロック・リセット解除、MUX=1 (Mixer1 -> TCON1)
+    put32(DE_AHB_RESET, 0x00000002);
     put32(DE_SCLK_GATE, 0x00000002);
     put32(DE_HCLK_GATE, 0x00000002);
-    put32(DE_AHB_RESET, 0x00000002);
     put32(DE_TCON_MUX,  0x00000000);
 
     // 2. MIXER1 全体設定
-    uint32_t size_reg = ((v_tim[rt].v_active - 1) << 16) | (v_tim[rt].h_active - 1);
+    uint32_t size = ((v_tim[rt].v_active - 1) << 16) | (v_tim[rt].h_active - 1);
     put32(MIXER1_GLB_CTL,  1);        // GLB_CTL: Enable
-    put32(MIXER1_GLB_SIZE, size_reg); // GLB_SIZE
+    put32(MIXER1_GLB_STATUS, 0);
+    put32(MIXER1_GLB_DBUFFER, 1);
+    put32(MIXER1_GLB_SIZE, size); // GLB_SIZE
+
+    // チャネルとBlenderレジスタの0クリア
+    for (int chan = 0; chan < 4; chan++) {
+        uintptr_t ch = MIXER1_CHAN_BASE + DE2_MIXER1_CHAN_SZ * chan;
+        int range = (chan == 0) ? 256 : 140;    // sizeof(struct de_vi) : sizeof(struct de_ui)
+        for (int i = 0; i < range; i += 4)
+            put32(ch + i, 0);
+        // memset(ch, 0, (chan == 0) ? 256 : 140);  // 非キャッシュ領域には使えない
+    }
+    for (int i = 0; i < 256; i += 4)            // sizeof(struct de_bld)
+        put32(MIXER1_BLD_BASE + i, 0);
+    //memset((void *), 0, 256);
 
     // 3. Blender (0x01201000) の設定: Pipe0 に CH1(UI0) を割り当てて有効化
     put32(MIXER1_BLD_FILL_COLOR_CTL, 0x00000101);   // Pipe0 Enable + Fill Enable
+    put32(MIXER1_BLD_CH_RTCTL, 1);
+    put32(MIXER1_BLK_PREMULTIPLY, 0);
     put32(MIXER1_BLD_BACK_COLOR, 0xFF000000);       // 黒
-    put32(MIXER1_BLD_CH_ISIZE0, size_reg);
-    put32(MIXER1_BLD_CH_OFFSET0, 0);
-    put32(MIXER1_BLD_CH_RTCTL, 0x00000001);         // Pipe0 <- Channel 1 (UI0)
-    put32(MIXER1_BLD_SIZE, size_reg);   // BLD_SIZE
+    put32(MIXER1_BLD_MODE0, 0x03010301);
+    put32(MIXER1_BLD_OUTPUT_SIZE, size);
+    put32(MIXER1_BLD_OUT_CTL, 0);                   // FIXME: インターレースなし
+    put32(MIXER1_BLD_CK_CTL, 0);
+    put32(MIXER1_BLD_CH_FCOLOR0, 0xFF000000);
+    put32(MIXER1_BLD_CH_ISIZE0, size);
+    /* Disable all other units */
+    put32(DE2_MUX_VSU_BASE, 0);
+    put32(DE2_MUX_GSU1_BASE, 0);
+    put32(DE2_MUX_GSU2_BASE, 0);
+    put32(DE2_MUX_GSU3_BASE, 0);
+    put32(DE2_MUX_FCE_BASE, 0);
+    put32(DE2_MUX_BWS_BASE, 0);
+    put32(DE2_MUX_LTI_BASE, 0);
+    put32(DE2_MUX_PEAK_BASE, 0);
+    put32(DE2_MUX_ASE_BASE, 0);
+    put32(DE2_MUX_FCC_BASE, 0);
+    put32(DE2_MUX_DCSC_CSC_CTL, 0);
 
-    // 4. UI0 チャネル (CH1: 0x01203000) の設定
-    put32(M1_UI0_ATTR_CTL, (0x04 << 8) | 1);    // ARGB8888 (0x04) + Layer Enable
-    put32(M1_UI0_MSIZE, size_reg);
-    put32(M1_UI0_COOR, 0);                      // (0,0)
-    put32(M1_UI0_PITCH, v_tim[rt].h_active * 4);
-    put32(M1_UI0_TOP_LADD, (uint32_t)V2P(fb));            // 物理アドレス
-    put32(M1_UI0_OVL_SIZE, size_reg);        // OVL_SIZE
+    uint32_t format = SUNXI_DE2_UI_CFG_ATTR_FMT(SUNXI_DE2_FORMAT_XRGB_8888);
+    put32(M1_UI0_CFG_ATTR0, SUNXI_DE2_UI_CFG_ATTR_EN | format);
+    put32(M1_UI0_CFG_SIZE0, size);
+    put32(M1_UI0_CFG_COOR0, 0);
+    put32(M1_UI0_CFG_PITCH0, 4 * v_tim[rt].h_active);
+    put32(M1_UI0_CFG_TOP_LADDR0, (uint32_t)V2P(fb));
+    put32(M1_UI0_OVL_SIZE, size);
 
     // 5. 設定反映
     put32(MIXER1_GLB_DBUFFER, 1);
 }
+
 
 void hdmi_init(res_type_t rt)
 {
@@ -616,11 +653,51 @@ static void draw_on_fb2(res_type_t rt) {
     }
 }
 
+static void draw_white_box(res_type_t rt) {
+    debug("addr: 0x%lx, width: %d, height: %d", V2P(fb2), v_tim[rt].h_active, v_tim[rt].v_active);
+    for (uint32_t y = 0; y < v_tim[rt].v_active; y++) {
+        uint32_t *row = (uint32_t *)V2P(fb1) + (y * v_tim[rt].h_active);
+        for (uint32_t x = 0; x < v_tim[rt].h_active; x++) {
+            row[x] = 0xFFFFFFFF;
+        }
+    }
+
+    uint32_t h, w;
+    switch(rt) {
+        case r1080p:
+            h = 100;
+            w = 200;
+            break;
+        case r720p:
+            h = 70;
+            w = 140;
+            break;
+        case r480p_720:
+            h = 40;
+            w = 60;
+            break;
+        default:
+            h = 40;
+            w = 40;
+            break;
+    }
+
+    for (uint32_t y = h; y < v_tim[rt].v_active - h; y++) {
+        uint32_t *row = (uint32_t *)V2P(fb1) + (y * v_tim[rt].h_active);
+        for (uint32_t x = w; x < v_tim[rt].h_active - w; x++) {
+            if (x < w + 5 || x >= v_tim[rt].h_active - w - 5 || y < h + 5 || y >= v_tim[rt].v_active - h - 5) {
+                row[x] = 0x00FF0000;
+            }
+        }
+    }
+
+}
+
 // バックバッファの物理アドレスをセットし、次のVSYNCで画面を切り替える
 static void de_flip_framebuffer(uintptr_t next_fb_phys, res_type_t rt) {
     // 1. 新しいフレームバッファの物理アドレスとストライドをセット
-    put32(M1_UI0_PITCH, v_tim[rt].h_active * 4);
-    put32(M1_UI0_TOP_LADD, (uint32_t)V2P(next_fb_phys));
+    put32(M1_UI0_CFG_PITCH0, v_tim[rt].h_active * 4);
+    put32(M1_UI0_CFG_TOP_LADDR0, (uint32_t)V2P(next_fb_phys));
 
     // 2. ダブルバッファ更新フラグを立てる（VSYNCでハードウェアにロードされる）
     put32(MIXER1_GLB_DBUFFER, 1);
@@ -636,6 +713,11 @@ static void de_wait_for_flip(void) {
 
 void draw_on_fb_test(res_type_t rt)
 {
+
+    draw_white_box(rt);
+    de_flip_framebuffer(fb1, rt);
+
+#if 0
     draw_on_fb1(rt);
     draw_on_fb2(rt);
 
@@ -647,5 +729,6 @@ void draw_on_fb_test(res_type_t rt)
         de_wait_for_flip();
         delayus(1000000);
     }
+#endif
 }
 
