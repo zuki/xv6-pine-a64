@@ -3,6 +3,7 @@
 
 #include <peripherals/base.h>
 
+/* arch/arm/include/asm/arch-sunxi/clock_sun6i.h */
 #define CCU_BASE                (MMIO_BASE + 0x01c20000)
 #define PLL_VIDEO0_CTRL_REG     (CCU_BASE + 0x0010)
 #define PLL_PERIPH0_CTRL_REG    (CCU_BASE + 0x0028)
@@ -10,13 +11,13 @@
 #define AHB1_APB1_CFG_REG       (CCU_BASE + 0x0054)
 #define BUS_CLK_GATING_REG0     (CCU_BASE + 0x0060)
 #define BUS_CLK_GATING_REG1     (CCU_BASE + 0x0064)
+#define BUS_CLK_GATING_REG3     (CCU_BASE + 0x006C)
 #define DE_CLK_REG              (CCU_BASE + 0x0104)
 #define TCON0_CLK_REG           (CCU_BASE + 0x0118)
 #define TCON1_CLK_REG           (CCU_BASE + 0x011C)
 #define HDMI_CLK_REG            (CCU_BASE + 0x0150)
 #define HDMI_SLOW_CLK_REG       (CCU_BASE + 0x0154)
 #define BUS_SOFT_RST_REG0       (CCU_BASE + 0x02c0)
-#define BUS_CLK_GATING_REG3     (CCU_BASE + 0x006c)
 #define BUS_SOFT_RST_REG1       (CCU_BASE + 0x02C4)
 #define BUS_SOFT_RST_REG4       (CCU_BASE + 0x02d8)
 
