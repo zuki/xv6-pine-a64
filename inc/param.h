@@ -45,7 +45,7 @@
 #define MALLOC_PAGES    (8*1024*1024 / PAGE_SIZE)
 
 // 多くのファイルで必要なので mmu.h から　ここに移した
-#define VA_START    0x0FFFF000000000000
+#define VA_START    0xFFFF000000000000
 #define V2P(x)      ((unsigned long)x - VA_START)           // カーネル仮想アドレスから物理アドレスに変換
 #define P2V(x)    ((void *)((unsigned long)x + VA_START)) // 物理アドレスからカーネル仮想アドレスに変換
 

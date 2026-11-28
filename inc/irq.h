@@ -4,6 +4,7 @@
 
 #include <peripherals/base.h>
 #include <arm.h>
+#include <ccu.h>
 
 #define GICD_BASE               (MMIO_BASE + 0x01c81000)
 #define GICC_BASE               (MMIO_BASE + 0x01c82000)
@@ -102,28 +103,6 @@
 
 #define IRQ_LINES           224
 
-#define CCU_BASE                (MMIO_BASE + 0x01c20000)
-#define PLL_PERIPH0_CTRL_REG    (CCU_BASE + 0x0028)
-#define     PLL_PERIPH0_CTRL_ENABLE     (1 << 31)
-#define     PLL_PERIPH0_CTRL_LOCK       (1 << 28)
-#define     PLL_PERIPH0_CTRL_24M_OUT_EN (1 << 18)
-#define     PLL_PERIPH0_CTRL_FACTOR_N   (0x18 << 8)
-#define     PLL_PERIPH0_CTRL_FACTOR_K   (1 << 4)
-#define     PLL_PERIPH0_CTRL_FACTOR_M   (1 << 0)
-#define AHB1_APB1_CFG_REG       (CCU_BASE + 0x0054)
-#define     AHB1_CFG_AHB1_CLK_SRC_SEL   (3 << 12)
-#define     AHB1_CFG_APB1_CLK_RATIO     (1 << 8)
-#define     AHB1_CFG_AHB1_PRE_DIV       (2 << 6)
-#define     AHB1_CFG_AHB1_CLK_DIV_RATIO (1 << 4)
-#define BUS_CLK_GATING_REG0     (CCU_BASE + 0x0060)
-#define     BUS_CLK_GATING_REG0_HSTMR_GATING    (1 << 19)
-#define BUS_SOFT_RST_REG0       (CCU_BASE + 0x02c0)
-#define     BUS_SOFT_RST0_HSTMR_RST     (1 << 19)
-
-#define BUS_CLK_GATING_REG3     (CCU_BASE + 0x006c)
-#define     BUS_CLK_GATING_REG0_UART0_GATING    (1 << 16)
-#define BUS_SOFT_RST_REG4       (CCU_BASE + 0x02d8)
-#define     BUS_SOFT_RST0_UART0_RST     (1 << 16)
 
 void irq_init_gicd(void);
 void irq_init_gicc(int core);

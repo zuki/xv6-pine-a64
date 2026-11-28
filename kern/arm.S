@@ -49,20 +49,36 @@ timestamp:
   mrs   x0, cntpct_el0
   ret
 
-// レジスタxに値pを書き込む
-// void put32(uint32_t *addr, uint32_t x)
+// レジスタaddrに値vを書き込む
+// void put32(uint64_t *addr, uint32_t v)
 .globl put32
 put32:
   mov   x2, x0
   str   w1, [x2]
   ret
 
-// レジスタpの値を読み取る
-// uint32_t get32(uint32_t *addr);
+// レジスタaddrの値を読み取る
+// uint32_t get32(uint64_t *addr);
 .globl get32
 get32:
   mov   x1, x0
   ldr   w0, [x1];
+  ret
+
+// レジスタaddrに値vを書き込む
+// void put8(uint64_t *addr, uint8_t v)
+.globl put8
+put8:
+  mov   x2, x0
+  strb  w1, [x2]
+  ret
+
+// レジスタaddrの値を読み取る
+// uint32_t get8(uint64_t *addr);
+.globl get8
+get8:
+  mov   x1, x0
+  ldrb  w0, [x1];
   ret
 
 // アドレスpをベクタ基底アドレスレジスタに書き込む
@@ -204,7 +220,8 @@ get_pgd:
 // kpgdirをセットする: void set_kpgdir(void);
 .globl  set_kpgdir
 set_kpgdir:
-    adr   x1, kpgdir
+    adrp  x1, kpgdir
+    add   x1, x1, :lo12:kpgdir
     msr   ttbr1_el1, x1
     tlbi  vmalle1is
     dsb   ish

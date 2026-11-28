@@ -158,7 +158,7 @@ void buddy_init(void) {
     initlock(&buddy_lock, "buddy");
     /* 2. 配列 free_lists[PAGE_MAX_DEPTH] を0クリアする
      *        free_listはブロックごとに1つずつある */
-    debug("free_lists: %p, size: 0x%lx", free_lists, sizeof(struct free_list) * PAGE_MAX_DEPTH);
+    trace("free_lists: %p, size: 0x%lx", free_lists, sizeof(struct free_list) * PAGE_MAX_DEPTH);
     memset(free_lists, 0, sizeof(struct free_list) * PAGE_MAX_DEPTH);
 
     /* 3. pagesをPAGE_STARTの直前に作成して、0クリアする
@@ -168,6 +168,7 @@ void buddy_init(void) {
     trace("[B] pages: 0x%llx = 0x%llx - 0x%llx * 0x%llx", pages, PAGE_START, sizeof(struct page), PAGE_NUM);
     memset(pages, 0, sizeof(struct page) * PAGE_NUM);
     trace("[A] pages: 0x%llx = 0x%llx - 0x%llx * 0x%llx", pages, PAGE_START, sizeof(struct page), PAGE_NUM);
+    trace("memmory: 0x%08lx - 0x%08lx", PAGE_START, PAGE_START + PGSIZE * PAGE_NUM);
 
     // 3. page->indexの設定
     for (i = 0; i < PAGE_NUM; ++i) {

@@ -61,7 +61,7 @@ void trap(struct trapframe *tf)
 
     case EC_IABORT:     // 0x20 = 32: ユーザモードで発生した命令例外
     case EC_IABORT2:    // 0x21 = 33: カーネルモードで発生した命令例外
-        //info("iabort: esr=0x%llx, ec=%d, dfs=%d, far=0x%llx", esr, ec, dfs, far);
+        //info("iabort: esr=0x%lx, ec=%d, dfs=%d, far=0x%lx", esr, ec, dfs, far);
         //exit(1);
         // through
     case EC_DABORT:     // 0x24 = 36: ユーザモードで発生したデータ例外
@@ -73,24 +73,24 @@ void trap(struct trapframe *tf)
         if (dfs >= 4 && dfs <= 15) {
             if ((tf->x[0] = pf_handler(ec, dfs, far)) < 0) {
                 thisproc()->killed = 1;
-                info("inst/dataabort: dfs=%d, far=0x%llx", dfs, far);
+                info("inst/dataabort: dfs=%d, far=0x%lx", dfs, far);
                 exit(1);
             }
             //check_pending_signal();
         } else {
-            info("unknown ec: %d, dfs: %d", ec, dfs);
+            info("unknown ec: %d, dfs: %d, elr: 0x%lx, far: 0x%lx", ec, dfs, elr, far);
             trap_error(4);
         }
-        //debug("triger ec: %d at elr: 0x%llx with far: 0x%llx", ec, elr, far);
+        //debug("triger ec: %d at elr: 0x%lx with far: 0x%lx", ec, elr, far);
         //exit(1);
         break;
     case EC_ALIGNMENT:  // 0x22 = 34
-        error("SP alignment fault exception at elr: 0x%llx with far: 0x%llx", elr, far);
+        error("SP alignment fault exception at elr: 0x%lx with far: 0x%lx", elr, far);
         panic("abort");
         exit(1);
         break;
     default:
-        debug("unknown trap code: %d at elr: 0x%llx with far: 0x%llx", ec, elr, far);
+        debug("unknown trap code: %d at elr: 0x%lx with far: 0x%lx", ec, elr, far);
         //dump_tf(tf);
         //exit(1);
         panic("unknown");
@@ -118,11 +118,11 @@ static long pf_handler(int ec, int dfs, uint64_t far)
         set_pgd((uint64_t)p->pgdir);
         if ((pte = walk(p->pgdir, (void *)far, 1)) == 0) {
             if (count++ < 2)
-                error("[%d] recoveary failed: ec=0x%x, dfs=%d, far=0x%llx", p->pid, ec, dfs, far);
+                error("[%d] recoveary failed: ec=0x%x, dfs=%d, far=0x%lx", p->pid, ec, dfs, far);
             return -1;
         } else {
             if (count++ < 4)
-                trace("[%d] return 0: ec=0x%x, dfs=%d, far=0x%llx, pte=0x%llx, *pte=0x%llx", p->pid, ec, dfs, far, pte, *pte);
+                trace("[%d] return 0: ec=0x%x, dfs=%d, far=0x%lx, pte=0x%lx, *pte=0x%lx", p->pid, ec, dfs, far, pte, *pte);
             return 0;
         }
     } else if (dfs <= 11) {     // Access fault: 遅延読み込み
@@ -130,7 +130,7 @@ static long pf_handler(int ec, int dfs, uint64_t far)
         while (vma) {
             if (vma->addr == (void *)far) {
                 if (mmap_load_pages(vma->addr, vma->length, vma->prot, vma->flags, vma->f, vma->offset) < 0) {
-                    error("load_pages failed: ec=0x%x, dfs=%d, far=0x%llx, vma=0x%p", ec, dfs, far, vma->addr);
+                    error("load_pages failed: ec=0x%x, dfs=%d, far=0x%lx, vma=0x%p", ec, dfs, far, vma->addr);
                     return -1;
                 }
                 set_pgd((uint64_t)p->pgdir);
@@ -149,7 +149,7 @@ static long pf_handler(int ec, int dfs, uint64_t far)
                     uint64_t perm = get_perm(vma->prot, vma->flags);
                     perm &= ~PTE_RO;
                     if (copy_vma_pages(vma->addr, vma->length, perm) < 0) {
-                        error("copy_vma_pages failed: ec=0x%x, dfs=%d, far=0x%llx, vma=0x%p, perm=0x%llx", ec, dfs, far, vma->addr, perm);
+                        error("copy_vma_pages failed: ec=0x%x, dfs=%d, far=0x%lx, vma=0x%p, perm=0x%lx", ec, dfs, far, vma->addr, perm);
                         return -1;
                     }
                     set_pgd((uint64_t)p->pgdir);
@@ -165,16 +165,16 @@ static long pf_handler(int ec, int dfs, uint64_t far)
 void dump_tf(struct trapframe *tf)
 {
     cprintf("=== dump trapframe        ===\n");
-    cprintf("  spsr: 0x%llx\n", tf->spsr);
-    cprintf("   elr: 0x%llx\n", tf->elr);
-    cprintf("    sp: 0x%llx\n", tf->sp);
-    cprintf(" tpidr: 0x%llx\n", tf->tpidr);
-    cprintf("    x1: 0x%llx\n", tf->x[1]);
-    cprintf("    x2: 0x%llx\n", tf->x[2]);
-    cprintf("    x3: 0x%llx\n", tf->x[3]);
-    cprintf("    x8: 0x%llx\n", tf->x[8]);
-    cprintf("   x29: 0x%llx\n", tf->x[29]);
-    cprintf("   x30: 0x%llx\n", tf->x[30]);
+    cprintf("  spsr: 0x%lx\n", tf->spsr);
+    cprintf("   elr: 0x%lx\n", tf->elr);
+    cprintf("    sp: 0x%lx\n", tf->sp);
+    cprintf(" tpidr: 0x%lx\n", tf->tpidr);
+    cprintf("    x1: 0x%lx\n", tf->x[1]);
+    cprintf("    x2: 0x%lx\n", tf->x[2]);
+    cprintf("    x3: 0x%lx\n", tf->x[3]);
+    cprintf("    x8: 0x%lx\n", tf->x[8]);
+    cprintf("   x29: 0x%lx\n", tf->x[29]);
+    cprintf("   x30: 0x%lx\n", tf->x[30]);
     cprintf("===-----------------------===\n");
 }
 
