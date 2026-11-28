@@ -15,8 +15,7 @@ static const video_timinig_t v_tim[res_type_max] = {
     { 148500, 1920,  88, 44, 148, 2200, 1080,  4,  5, 36, 1125, true,  true  },
     {  74250, 1280, 110, 40, 220, 1650,  720,  5,  5, 20,  750, true,  true  },
     {  25200,  640,  16, 96,  48,  800,  480, 10,  2, 33,  525, false, false },
-    {  30055,  854,  48, 32,  80, 1014,  480,  3, 10,  1,  494, true,  false }
-
+    {  30055,  854,  48, 32,  80, 1014,  480,  3, 10,  1,  494, false, false }
 };
 
 static void hdmi_a64_phy_check(void)
@@ -86,7 +85,7 @@ static void hdmi_pll_set(unsigned int clk_khz)
             if (n >= 1 && n <= 128) {
                 value = (24000 * n) / m / div;
                 diff = clk_khz - value;
-                if (diff < best_diff) {
+                if (diff >= 0 && diff < best_diff) {
                     best_diff = diff;
                     best_m = m;
                     best_n = n;
@@ -120,11 +119,11 @@ static void hdmi_ccu_init(res_type_t rt) {
 
     // 3. バスリセット解除 (Bit12: DE, Bit11: HDMI, Bit4: TCON1)
     uint32_t rst = get32(BUS_SOFT_RST_REG1);
-    put32(BUS_SOFT_RST_REG1, rst | (1 << 12) | (1 << 11) | (1 << 4));
+    put32(BUS_SOFT_RST_REG1, rst | (1U << 12) | (1U << 11) | (1U << 4));
 
     // 4. バスクロックゲート有効化
     uint32_t gate = get32(BUS_CLK_GATING_REG1);
-    put32(BUS_CLK_GATING_REG1, gate | (1 << 12) | (1 << 11) | (1 << 4));
+    put32(BUS_CLK_GATING_REG1, gate | (1U << 12) | (1U << 11) | (1U << 4));
 
     // 5. 各モジュールクロックの有効化
     // TCON1: PLL_VIDEO0 (Bit31: Enable, Bit[26:24]=000(PLL_VIDEO0), Bit[3:0]: (div - 1)))
@@ -134,34 +133,34 @@ static void hdmi_ccu_init(res_type_t rt) {
     // HDMI Slow Clock (DDC/EDID用 24MHz)
     put32(HDMI_SLOW_CLK_REG, (1U << 31));
     // DE Clock: PLL_DE(432MHz) / 1 = 432MHz
-    put32(DE_CLK_REG, (1U << 31) | (1 << 24) | 0);
+    put32(DE_CLK_REG, (1U << 31) | (1U << 24) | 0);
 }
 
 // PHYの電源投入とレジスタスクランブル解除（ステップ3の前に実行）
 static void hdmi_a64_phy_power_on(void)
 {
     put32(A64_HDMI_PHY_CFG1, 0);
-    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (1 << 0));  // ENP2S
+    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (1U << 0));  // ENP2S
     delayus(5);
-    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (1 << 16)); // ENBG
-    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (1 << 1));  // ENLDO
+    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (1U << 16)); // ENBG
+    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (1U << 1));  // ENLDO
     delayus(10);
-    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (1 << 2));
+    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (1U << 2));
     delayus(5);
-    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (1 << 3));
+    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (1U << 3));
     delayus(40);
-    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (1 << 19));
+    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (1U << 19));
     delayus(100);
-    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (1 << 18));
-    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (7 << 4));
+    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (1U << 18));
+    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (7U << 4));
 
     // PHYステータス安定待ち (Bit7)
     for (int i = 0; i < 2000; i++) {
         if (get32(A64_HDMI_PHY_STATUS) & 0x80) break;
         delayus(1);
     }
-    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (0xF << 8));
-    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (1 << 7));
+    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (0xFU << 8));
+    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (1U << 7));
 
     // DW-HDMIレジスタの読み出し許可とアドレススクランブル解除
     put32(A64_HDMI_PHY_READ_EN,    0x54524545); // "TREE"
@@ -195,13 +194,13 @@ static void hdmi_a64_phy_config(res_type_t rt) {
     delayus(10000);
     put32(A64_HDMI_PHY_PLL3, 0x00000001);
     // キャリブレーション開始
-    put32(A64_HDMI_PHY_PLL1, get32(A64_HDMI_PHY_PLL1) | (1 << 25));
+    put32(A64_HDMI_PHY_PLL1, get32(A64_HDMI_PHY_PLL1) | (1U << 25));
     delayus(100000); // 100ms
 
     // 3. キャリブレーション結果の読み出しと書き戻し
     tmp = (get32(A64_HDMI_PHY_STATUS) & 0x1F800) >> 11;
     trace("tmp: 0x%x", tmp); // 1080pで0x17
-    put32(A64_HDMI_PHY_PLL1, get32(A64_HDMI_PHY_PLL1) | (1 << 31) | (1 << 30) | tmp);
+    put32(A64_HDMI_PHY_PLL1, get32(A64_HDMI_PHY_PLL1) | (1U << 31) | (1U << 30) | tmp);
 
     // 4. アナログドライバ設定
     put32(A64_HDMI_PHY_CFG1, 0x01FFFF7F);
@@ -214,7 +213,7 @@ static void hdmi_a64_phy_config(res_type_t rt) {
     if (!v_tim[rt].h_pol) pol |= 0x100; // 480p等の負極性
     put32(A64_HDMI_PHY_POL, pol);
 
-    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (0xF << 12));
+    put32(A64_HDMI_PHY_CFG1, get32(A64_HDMI_PHY_CFG1) | (0xFU << 12));
 }
 
 static void hdmi_dw_init(res_type_t rt)
@@ -306,7 +305,7 @@ static void hdmi_dw_init(res_type_t rt)
     put8(HDMI_TX_RCRDATA0, 0x0);
     put8(HDMI_TX_RCRDATA1, 0x0);
     put8(HDMI_TX_BCBDATA0, 0x0);
-    put8(HDMI_TX_BCBDATA0, 0x0);
+    put8(HDMI_TX_BCBDATA1, 0x0);
 
     /* Video Packetizer 設定: ピクセルリピートなし・24bitカラー (バイパスモード) */
     // dw_hdmi.c#hdmi_video_packetize()
@@ -324,7 +323,7 @@ static void hdmi_dw_init(res_type_t rt)
         HDMI_VP_CONF_BYPASS_SELECT_MASK, vp_conf);
 
     hdmi_mod(HDMI_VP_STUFF, HDMI_VP_STUFF_IDEFAULT_PHASE_MASK,
-        1 << HDMI_VP_STUFF_IDEFAULT_PHASE_OFFSET);
+        1U << HDMI_VP_STUFF_IDEFAULT_PHASE_OFFSET);
 
     put8(HDMI_VP_REMAP, remap_select);
 
@@ -454,7 +453,7 @@ static void hdmi_de_init(res_type_t rt, uintptr_t fb /* va */)
     put32(MIXER1_BLD_BACK_COLOR, 0xFF000000);       // 黒
     put32(MIXER1_BLD_MODE0, 0x03010301);
     put32(MIXER1_BLD_OUTPUT_SIZE, size);
-    put32(MIXER1_BLD_OUT_CTL, 0);                   // FIXME: インターレースなし
+    put32(MIXER1_BLD_OUT_CTL, 0);
     put32(MIXER1_BLD_CK_CTL, 0);
     put32(MIXER1_BLD_CH_FCOLOR0, 0xFF000000);
     put32(MIXER1_BLD_CH_ISIZE0, size);
@@ -472,7 +471,7 @@ static void hdmi_de_init(res_type_t rt, uintptr_t fb /* va */)
     put32(DE2_MUX_DCSC_CSC_CTL, 0);
 
     uint32_t format = SUNXI_DE2_UI_CFG_ATTR_FMT(SUNXI_DE2_FORMAT_XRGB_8888);
-    put32(M1_UI0_CFG_ATTR0, SUNXI_DE2_UI_CFG_ATTR_EN | format);
+    put32(M1_UI0_CFG_ATTR0, (0xFFU << 24) | SUNXI_DE2_UI_CFG_ATTR_EN | format); // 0xff: グローバルアルファ値
     put32(M1_UI0_CFG_SIZE0, size);
     put32(M1_UI0_CFG_COOR0, 0);
     put32(M1_UI0_CFG_PITCH0, 4 * v_tim[rt].h_active);
@@ -571,7 +570,7 @@ void debug_dump_de(void) {
 
     // もしBit12が0なら、U-Bootがbooti時にクロックを止めている
     if (((ccu_gate1 >> 12) & 1) == 0) {
-        put32(MMIO_BASE + 0x01C20064, ccu_gate1 | (1 << 12));
+        put32(MMIO_BASE + 0x01C20064, ccu_gate1 | (1U << 12));
         put32(MMIO_BASE + 0x01000000, get32(MMIO_BASE + 0x01000000) | 1);
         put32(MMIO_BASE + 0x01000004, get32(MMIO_BASE + 0x01000004) | 1);
     }

@@ -65,7 +65,7 @@
 #define M1_UI0_OVL_SIZE     (MIXER1_UI0_BASE + 0x088)       // ovl_size
 
 // MIXER1 内の UI チャネル (CH 0-2)
-#define MIXER1_UI_BASE(ch)  (DE_MIXER1_BASE  + 0x3000 + (ch) * 1000)
+#define MIXER1_UI_BASE(ch)  (DE_MIXER1_BASE  + 0x3000 + (ch) * 0x1000)
 #define M1_UI_ATTR_CTL(ch)  (MIXER1_UI_BASE(ch) + 0x000)
 #define M1_UI_PITCH(ch)     (MIXER1_UI_BASE(ch) + 0x00C)
 #define M1_UI_TOP_LADD(ch)  (MIXER1_UI_BASE(ch) + 0x010)
