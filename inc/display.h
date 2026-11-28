@@ -277,11 +277,16 @@ enum {
 typedef enum resolution_type {
     r1080p = 0,
     r720p,
-    r480p_720,
     r480p_640,
     r480p_854,
     res_type_max
 } res_type_t;
+
+typedef struct pll_div_param {
+    uint32_t n;
+    uint32_t m;
+    uint32_t div;
+} pll_div_param_t;
 
 typedef struct video_timing {
     uint32_t pixel_clock;       // KHz
@@ -295,9 +300,6 @@ typedef struct video_timing {
     uint32_t v_sync;
     uint32_t v_bp;
     uint32_t v_total;
-    uint32_t n;
-    uint32_t m;
-    uint32_t div;
     bool     h_pol;
     bool     v_pol;
 } video_timinig_t;

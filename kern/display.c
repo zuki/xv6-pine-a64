@@ -3,27 +3,21 @@
 #include <ccu.h>
 #include <arm.h>
 #include <console.h>
-#include <test_images.h>
+//#include <test_images.h>
 #include <string.h>
 
 static const uintptr_t fb1 = 0xFFFF00007E000000;
 static const uintptr_t fb2 = 0xFFFF00007F000000;
 
+static pll_div_param_t pll;
+
 static const video_timinig_t v_tim[res_type_max] = {
-    { 148500, 1920,  88, 44, 148, 2200, 1080,  4, 5, 36, 1125, 99, 8, 2, true,  true },
-    {  74250, 1280, 110, 40, 220, 1650,  720,  5, 5, 20,  750, 99, 8, 4, true,  true  },
-    {  27027,  720,  16, 62,  60,  858,  480,  9, 6, 30,  525, 42, 5, 8, false, false },
-    {  25200,  640,  16, 96,  48,  800,  480, 10, 2, 33,  525,  9, 1, 8, false, false },
-    {  30055,  854,  48, 32,  80, 1014,  480,  3,10,  1,  494, 35, 4, 7, true, false }
+    { 148500, 1920,  88, 44, 148, 2200, 1080,  4,  5, 36, 1125, true,  true  },
+    {  74250, 1280, 110, 40, 220, 1650,  720,  5,  5, 20,  750, true,  true  },
+    {  25200,  640,  16, 96,  48,  800,  480, 10,  2, 33,  525, false, false },
+    {  30055,  854,  48, 32,  80, 1014,  480,  3, 10,  1,  494, true,  false }
 
 };
-#if 0
-    {  27027,  720,  16, 62,  60,  858,  480,  9, 6, 30,  525, 90, 8, 10, false },
-    {  25200,  640,  16, 96,  48,  800,  480, 10, 2, 33,  525, 105, 10, 10, false },
-
-    {  27027,  720,  16, 62,  60,  858,  480,  9, 6, 30,  525, 42, 5, 8, false },
-    {  25200,  640,  16, 96,  48,  800,  480, 10, 2, 33,  525,  9, 1, 8, false },
-#endif
 
 static void hdmi_a64_phy_check(void)
 {
@@ -67,12 +61,55 @@ static void hdmi_mod(uintptr_t reg, uint8_t mask, uint8_t data)
     put8(reg, val);
 }
 
+// ピクセルクロックからPLL分周の各係数を計算する
+static void hdmi_pll_set(unsigned int clk_khz)
+{
+    int value, n, m, div, diff;
+    int best_n = 0, best_m = 0, best_div = 0, best_diff = 0x0FFFFFFF;
+
+    /*
+     * 一致するクロック周波数をもたらす最小の分周比を見つける。一致するものがない場合は、
+     * それより低いクロック周波数のうち最も近いものを選ぶ。モニターはより高い周波数には
+     * 同期しない傾向があるためである。
+     */
+    for (div = 1; div <= 16; div++) {
+        int target = clk_khz * div;
+
+        if (target < 192000)
+            continue;
+        if (target > 912000)
+            continue;
+
+        for (m = 1; m <= 16; m++) {
+            n = (m * target) / 24000;
+
+            if (n >= 1 && n <= 128) {
+                value = (24000 * n) / m / div;
+                diff = clk_khz - value;
+                if (diff < best_diff) {
+                    best_diff = diff;
+                    best_m = m;
+                    best_n = n;
+                    best_div = div;
+                }
+            }
+        }
+    }
+
+    pll.n = best_n;
+    pll.m = best_m;
+    pll.div = best_div;
+
+    debug("dotclock: %dkHz (24MHz * %d) / %d / %d",
+          clk_khz, pll.n, pll.m, pll.div);
+}
+
 // sunxi_de2_composer_init()に該当する処理
 static void hdmi_ccu_init(res_type_t rt) {
     // 1. PLL_VIDEO0 を 設定 (24MHz * N / M)　
     // Bit31: Enable, Bit25:24=01(Integer), Bit14: N-1, Bit3: M-1
     uint32_t pll_value = (1U << 31) | (1U << 24) |
-        ((v_tim[rt].n - 1) << 8) | (v_tim[rt].m - 1);
+        ((pll.n - 1) << 8) | (pll.m - 1);
 
     put32(PLL_VIDEO0_CTRL_REG, pll_value);
     while (!(get32(PLL_VIDEO0_CTRL_REG) & (1U << 28))); // LOCK待機
@@ -91,9 +128,9 @@ static void hdmi_ccu_init(res_type_t rt) {
 
     // 5. 各モジュールクロックの有効化
     // TCON1: PLL_VIDEO0 (Bit31: Enable, Bit[26:24]=000(PLL_VIDEO0), Bit[3:0]: (div - 1)))
-    put32(TCON1_CLK_REG, (1U << 31) | (0 << 24) | (v_tim[rt].div - 1));
-    // HDMI: PLL_VIDEO0 / v_tim[rt].div
-    put32(HDMI_CLK_REG, (1U << 31) | (0 << 24) | (v_tim[rt].div - 1));
+    put32(TCON1_CLK_REG, (1U << 31) | (0 << 24) | (pll.div - 1));
+    // HDMI: PLL_VIDEO0 / div
+    put32(HDMI_CLK_REG, (1U << 31) | (0 << 24) | (pll.div - 1));
     // HDMI Slow Clock (DDC/EDID用 24MHz)
     put32(HDMI_SLOW_CLK_REG, (1U << 31));
     // DE Clock: PLL_DE(432MHz) / 1 = 432MHz
@@ -139,15 +176,15 @@ static void hdmi_a64_phy_config(res_type_t rt) {
 
     // 1. 初期値を設定
     if (rt == r1080p) {
-        pll2_val = 0x80084380 | (v_tim[rt].div - 1);
+        pll2_val = 0x80084380 | (pll.div - 1);
         cfg2_val = 0x8063a800;
         cfg3_val = 0x0F81C485;
     } else if (rt == r720p) {
-        pll2_val = 0x80084340 | (v_tim[rt].div - 1);
+        pll2_val = 0x80084340 | (pll.div - 1);
         cfg2_val = 0x8063b000;
         cfg3_val = 0x0F81C405;
     } else {
-        pll2_val = 0x80084300 | (v_tim[rt].div - 1);
+        pll2_val = 0x80084300 | (pll.div - 1);
         cfg2_val = 0x8063b000;
         cfg3_val = 0x0F81C405;
     }
@@ -245,9 +282,6 @@ static void hdmi_dw_init(res_type_t rt)
     } else if (rt == r720p) {
         vic = 4;
         bt = 0x20;
-    } else if (rt == r480p_720) {
-        vic = 2;
-        bt = 0x18;
     } else if (rt == r480p_640) {
         vic = 1;
         bt = 0x18;
@@ -452,6 +486,7 @@ static void hdmi_de_init(res_type_t rt, uintptr_t fb /* va */)
 
 void hdmi_init(res_type_t rt)
 {
+    hdmi_pll_set(v_tim[rt].pixel_clock);
     hdmi_ccu_init(rt);
     hdmi_a64_phy_power_on();
     hdmi_a64_phy_config(rt);
@@ -635,7 +670,6 @@ void draw_on_uboot_fb(void) {
     // 3. キャッシュをフラッシュして画面に反映
     //__asm_flush_dcache_range((void *)fb_phys, (void *)fb_phys + (height * pitch));
 }
-#endif
 
 static void draw_current_res_test(uint32_t *fb, uint32_t fb_pitch_bytes,
                            uint32_t screen_w, uint32_t screen_h)
@@ -650,8 +684,7 @@ static void draw_current_res_test(uint32_t *fb, uint32_t fb_pitch_bytes,
                img->width * sizeof(uint32_t));
     }
 }
-
-
+#endif
 
 static void draw_on_fb1(res_type_t rt) {
     for (uint32_t y = 0; y < v_tim[rt].v_active; y++) {
@@ -700,13 +733,12 @@ static void draw_white_box(res_type_t rt) {
             h = 40;
             w = 80;
             break;
-        case r480p_720:
-            h = 40;
-            w = 60;
-            break;
-        default:
+        case r480p_640:
             h = 40;
             w = 40;
+            break;
+        default:
+            panic("invalid resolution type: %d", rt);
             break;
     }
 
@@ -741,15 +773,13 @@ static void de_wait_for_flip(void) {
 
 void draw_on_fb_test(res_type_t rt)
 {
-
-    draw_current_res_test((uint32_t *)V2P(fb1), v_tim[rt].h_active * 4,
-                           v_tim[rt].h_active, v_tim[rt].v_active);
-    de_flip_framebuffer(fb1, rt);
-
-#if 0
     draw_white_box(rt);
     de_flip_framebuffer(fb1, rt);
 
+#if 0
+    draw_current_res_test((uint32_t *)V2P(fb1), v_tim[rt].h_active * 4,
+                           v_tim[rt].h_active, v_tim[rt].v_active);
+    de_flip_framebuffer(fb1, rt);
 
     draw_on_fb1(rt);
     draw_on_fb2(rt);
